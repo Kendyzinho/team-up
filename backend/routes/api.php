@@ -1,0 +1,62 @@
+<?php
+
+use App\Http\Controllers\Api\Admin\SectionController as AdminSectionController;
+use App\Http\Controllers\Api\Admin\SubjectController as AdminSubjectController;
+use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Api\ApplicationController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\GroupController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\SectionController;
+use App\Http\Controllers\Api\SubjectController;
+use App\Http\Controllers\Api\Teacher\SectionController as TeacherSectionController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
+Route::get('/subjects', [SubjectController::class, 'index']);
+Route::get('/subjects/{subject}', [SubjectController::class, 'show']);
+Route::get('/sections/{section}', [SectionController::class, 'show']);
+Route::get('/sections/{section}/groups', [GroupController::class, 'index']);
+Route::get('/groups/{group}', [GroupController::class, 'show']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::get('/my/groups', [GroupController::class, 'myGroups']);
+    Route::get('/my/applications', [ApplicationController::class, 'myApplications']);
+
+    Route::post('/groups', [GroupController::class, 'store'])->middleware('role:student');
+    Route::patch('/groups/{group}', [GroupController::class, 'update']);
+    Route::delete('/groups/{group}', [GroupController::class, 'destroy']);
+    Route::post('/groups/{group}/leave', [GroupController::class, 'leave']);
+    Route::delete('/groups/{group}/members/{member}', [GroupController::class, 'removeMember']);
+
+    Route::post('/groups/{group}/applications', [ApplicationController::class, 'store'])
+        ->middleware('role:student');
+    Route::get('/groups/{group}/applications', [ApplicationController::class, 'index']);
+    Route::patch('/applications/{application}', [ApplicationController::class, 'update']);
+    Route::delete('/applications/{application}', [ApplicationController::class, 'cancel']);
+
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead']);
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
+});
+
+Route::middleware(['auth:sanctum', 'role:admin'])
+    ->prefix('admin')
+    ->group(function () {
+        Route::apiResource('subjects', AdminSubjectController::class);
+        Route::apiResource('sections', AdminSectionController::class);
+        Route::apiResource('users', AdminUserController::class);
+    });
+
+Route::middleware(['auth:sanctum', 'role:teacher,admin'])
+    ->prefix('teacher')
+    ->group(function () {
+        Route::get('/sections', [TeacherSectionController::class, 'index']);
+        Route::get('/sections/{section}', [TeacherSectionController::class, 'show']);
+        Route::get('/sections/{section}/export', [TeacherSectionController::class, 'exportCsv']);
+    });
