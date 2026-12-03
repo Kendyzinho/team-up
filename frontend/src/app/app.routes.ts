@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards';
+import { authGuard, guestGuard, roleGuard } from './core/guards';
 
 export const routes: Routes = [
   {
@@ -28,6 +28,22 @@ export const routes: Routes = [
           import('./pages/unauthorized/unauthorized.component').then(
             (m) => m.UnauthorizedComponent,
           ),
+      },
+      {
+        path: 'admin/subjects',
+        loadComponent: () =>
+          import('./pages/admin/subjects/admin-subjects.component').then(
+            (m) => m.AdminSubjectsComponent,
+          ),
+        canActivate: [roleGuard('admin')],
+      },
+      {
+        path: 'admin/sections',
+        loadComponent: () =>
+          import('./pages/admin/sections/admin-sections.component').then(
+            (m) => m.AdminSectionsComponent,
+          ),
+        canActivate: [roleGuard('admin')],
       },
       { path: '**', redirectTo: '' },
     ],
