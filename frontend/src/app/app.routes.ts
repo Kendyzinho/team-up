@@ -53,6 +53,22 @@ export const routes: Routes = [
           ),
         canActivate: [roleGuard('admin')],
       },
+      {
+        path: 'teacher/sections',
+        loadComponent: () =>
+          import('./pages/teacher/sections/teacher-sections.component').then(
+            (m) => m.TeacherSectionsComponent,
+          ),
+        canActivate: [roleGuard('teacher')],
+      },
+      {
+        path: 'teacher/sections/:sectionId',
+        loadComponent: () =>
+          import('./pages/teacher/section-detail/teacher-section-detail.component').then(
+            (m) => m.TeacherSectionDetailComponent,
+          ),
+        canActivate: [roleGuard('teacher')],
+      },
       { path: '**', redirectTo: '' },
     ],
   },
