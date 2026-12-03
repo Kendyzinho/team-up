@@ -45,6 +45,14 @@ export const routes: Routes = [
           ),
         canActivate: [roleGuard('admin')],
       },
+      {
+        path: 'admin/users',
+        loadComponent: () =>
+          import('./pages/admin/users/admin-users.component').then(
+            (m) => m.AdminUsersComponent,
+          ),
+        canActivate: [roleGuard('admin')],
+      },
       { path: '**', redirectTo: '' },
     ],
   },
