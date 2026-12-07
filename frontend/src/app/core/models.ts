@@ -15,6 +15,8 @@ export interface Subject {
   name: string;
   description?: string | null;
   credits?: number | null;
+  semester?: number | null;
+  area?: string | null;
   is_active: boolean;
   sections_count?: number;
   sections?: Section[];
@@ -27,6 +29,7 @@ export interface Section {
   schedule?: string | null;
   room?: string | null;
   is_active: boolean;
+  group_mode?: 'free' | 'assigned';
   subject?: Subject;
   teacher?: User | null;
   groups_count?: number;
