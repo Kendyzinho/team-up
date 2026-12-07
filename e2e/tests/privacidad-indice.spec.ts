@@ -17,9 +17,9 @@ test('un estudiante no puede ver el índice de compromiso', async ({ page, reque
 
   // Las tarjetas de Buscar compañeros no muestran compromiso, horarios ni metas.
   await page.goto('/app/subjects');
-  await page.locator('mat-card').filter({ hasText: 'Sistemas Distribuidos' }).getByRole('link', { name: 'Ver equipos' }).click();
+  await page.locator('tr').filter({ hasText: 'Sistemas Distribuidos' }).getByRole('link', { name: 'Ver equipos' }).click();
   await expect(page.getByRole('heading', { name: 'Buscar compañeros' })).toBeVisible();
   const panel = page.locator('app-classmates-panel');
-  await expect(panel.locator('mat-card').first()).toBeVisible();
+  await expect(panel.locator('tbody tr').first()).toBeVisible();
   await expect(panel).not.toContainText(/Alto|Medio|Bajo|Compromiso|Mañana|Buena nota/);
 });

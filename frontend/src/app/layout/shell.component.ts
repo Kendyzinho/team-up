@@ -2,14 +2,11 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { Role } from '../core/models';
 import { NotificationService } from '../core/notification.service';
@@ -26,7 +23,7 @@ interface MenuItem {
 const MENU_ITEMS: MenuItem[] = [
   { label: 'Inicio', icon: 'space_dashboard', route: '/app', roles: ['student', 'teacher', 'admin'] },
   {
-    label: 'Asignaturas y secciones',
+    label: 'Asignaturas',
     icon: 'menu_book',
     route: '/app/subjects',
     roles: ['student'],
@@ -74,87 +71,69 @@ const MENU_ITEMS: MenuItem[] = [
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
-    MatToolbarModule,
     MatSidenavModule,
-    MatListModule,
     MatIconModule,
     MatButtonModule,
     MatMenuModule,
-    MatDividerModule,
-    MatTooltipModule,
     RoleLabelPipe,
     NotificationBellComponent,
   ],
   template: `
-    <mat-sidenav-container class="shell-container">
+    <mat-sidenav-container class="shell">
       <mat-sidenav
-        #sidenav
         [mode]="isMobile() ? 'over' : 'side'"
         [opened]="sidenavOpen()"
         [fixedInViewport]="isMobile()"
-        class="shell-sidenav"
+        class="side"
       >
         <div class="brand">
-          <div class="brand-mark">UTA</div>
+          <img src="logos/uta-escudo-blanco.png" alt="Universidad de Tarapacá" />
           <div>
-            <p class="brand-title">Grupos Académicos</p>
-            <p class="brand-subtitle">Universidad de Tarapacá</p>
+            <strong>Grupos Académicos</strong>
+            <span>Universidad de Tarapacá</span>
           </div>
         </div>
 
-        <mat-divider />
-
-        <mat-nav-list>
+        <nav>
           @for (item of menuItems(); track item.route) {
             <a
-              mat-list-item
               [routerLink]="item.route"
-              routerLinkActive="active-link"
+              routerLinkActive="on"
               [routerLinkActiveOptions]="{ exact: item.route === '/app' }"
               (click)="onNavigate()"
             >
-              <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-              <span matListItemTitle>{{ item.label }}</span>
+              <mat-icon>{{ item.icon }}</mat-icon>
+              {{ item.label }}
             </a>
           }
-        </mat-nav-list>
+        </nav>
 
         @if (user(); as currentUser) {
-          <div class="sidenav-user">
-            <mat-divider />
-            <p class="user-name">{{ currentUser.name }}</p>
-            <p class="user-role">{{ currentUser.role | roleLabel }}</p>
+          <div class="me">
+            <strong>{{ currentUser.name }}</strong>
+            <span>{{ currentUser.role | roleLabel }}</span>
           </div>
         }
       </mat-sidenav>
 
       <mat-sidenav-content>
-        <mat-toolbar class="shell-toolbar">
-          <button
-            mat-icon-button
-            type="button"
-            aria-label="Alternar menú"
-            (click)="toggleSidenav()"
-          >
-            <mat-icon>menu</mat-icon>
-          </button>
-
-          <span class="toolbar-title">Plataforma de Grupos Académicos</span>
-
-          <span class="spacer"></span>
-
-          <app-notification-bell />
-
-          @if (user(); as currentUser) {
-            <button mat-button type="button" [matMenuTriggerFor]="userMenu" class="user-button">
-              <mat-icon>account_circle</mat-icon>
-              <span class="user-button-label">{{ currentUser.name }}</span>
+        <header class="top">
+          @if (isMobile()) {
+            <button mat-icon-button type="button" aria-label="Menú" (click)="toggleSidenav()">
+              <mat-icon>menu</mat-icon>
             </button>
-
-            <mat-menu #userMenu="matMenu">
+          }
+          <span class="crumb">{{ section() }}</span>
+          <span class="spacer"></span>
+          <app-notification-bell />
+          @if (user(); as currentUser) {
+            <button mat-icon-button type="button" [matMenuTriggerFor]="userMenu" aria-label="Cuenta">
+              <mat-icon>account_circle</mat-icon>
+            </button>
+            <mat-menu #userMenu="matMenu" xPosition="before">
               <div class="menu-header">
-                <p>{{ currentUser.name }}</p>
-                <small>{{ currentUser.email }}</small>
+                <strong>{{ currentUser.name }}</strong>
+                <span>{{ currentUser.email }}</span>
               </div>
               <button mat-menu-item type="button" (click)="logout()">
                 <mat-icon>logout</mat-icon>
@@ -162,9 +141,9 @@ const MENU_ITEMS: MenuItem[] = [
               </button>
             </mat-menu>
           }
-        </mat-toolbar>
+        </header>
 
-        <main class="shell-content">
+        <main class="content">
           <router-outlet />
         </main>
       </mat-sidenav-content>
@@ -172,126 +151,148 @@ const MENU_ITEMS: MenuItem[] = [
   `,
   styles: [
     `
-      .shell-container {
+      .shell {
         height: 100vh;
-        background: var(--mat-sys-surface-container-low);
+        background: var(--canvas);
       }
 
-      .shell-sidenav {
-        width: 280px;
-        border-right: 1px solid var(--mat-sys-outline-variant);
+      .side {
+        width: 240px;
+        border: 0;
+        border-radius: 0;
+        background: var(--uta-navy);
+        color: #c9d1e3;
+        display: flex;
+      }
+
+      .side ::ng-deep .mat-drawer-inner-container {
+        display: flex;
+        flex-direction: column;
+        padding: 14px 10px;
       }
 
       .brand {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
-        padding: 1.25rem 1rem;
+        gap: 10px;
+        padding: 2px 8px 18px;
       }
 
-      .brand-mark {
-        display: grid;
-        place-items: center;
-        width: 46px;
-        height: 46px;
-        border-radius: 12px;
-        background: var(--mat-sys-primary);
-        color: var(--mat-sys-on-primary);
-        font-weight: 700;
-        letter-spacing: 0.05em;
+      .brand img {
+        width: 28px;
+        height: auto;
       }
 
-      .brand-title {
-        margin: 0;
-        font-weight: 600;
-        font-size: 1rem;
-      }
-
-      .brand-subtitle {
-        margin: 0;
-        font-size: 0.75rem;
-        color: var(--mat-sys-on-surface-variant);
-      }
-
-      .active-link {
-        background: var(--mat-sys-secondary-container);
-        color: var(--mat-sys-on-secondary-container);
-        border-radius: 0 999px 999px 0;
-      }
-
-      .sidenav-user {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        padding: 1rem;
-      }
-
-      .user-name {
-        margin: 0.75rem 0 0;
+      .brand strong {
+        display: block;
+        color: #fff;
+        font-size: 14px;
         font-weight: 600;
       }
 
-      .user-role {
-        margin: 0;
-        font-size: 0.8rem;
-        color: var(--mat-sys-on-surface-variant);
+      .brand span {
+        display: block;
+        color: #8e9ab5;
+        font-size: 12px;
       }
 
-      .shell-toolbar {
+      nav {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      nav a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 10px;
+        border-left: 2px solid transparent;
+        border-radius: 6px;
+        color: #c9d1e3;
+        text-decoration: none;
+        font-size: 14px;
+      }
+
+      nav a:hover {
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      nav a.on {
+        background: rgba(255, 255, 255, 0.08);
+        border-left-color: var(--uta-gold);
+        color: #fff;
+      }
+
+      nav mat-icon {
+        width: 20px;
+        height: 20px;
+        font-size: 20px;
+        color: #8e9ab5;
+      }
+
+      nav a.on mat-icon {
+        color: #fff;
+      }
+
+      .me {
+        margin-top: auto;
+        padding: 12px 10px 4px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .me strong {
+        display: block;
+        color: #fff;
+        font-weight: 500;
+      }
+
+      .me span {
+        color: #8e9ab5;
+        font-size: 12px;
+      }
+
+      .top {
         position: sticky;
         top: 0;
         z-index: 10;
-        background: var(--mat-sys-surface);
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
-        gap: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 48px;
+        padding: 0 12px 0 28px;
+        background: #fff;
+        border-bottom: 1px solid var(--border);
       }
 
-      .toolbar-title {
-        font-weight: 600;
-        font-size: 1rem;
+      .crumb {
+        font-weight: 500;
       }
 
       .spacer {
-        flex: 1 1 auto;
-      }
-
-      .user-button-label {
-        margin-left: 0.25rem;
+        flex: 1;
       }
 
       .menu-header {
-        padding: 0.75rem 1rem;
+        display: grid;
+        padding: 10px 16px;
       }
 
-      .menu-header p {
-        margin: 0;
-        font-weight: 600;
+      .menu-header span {
+        color: var(--muted);
+        font-size: 12px;
       }
 
-      .menu-header small {
-        color: var(--mat-sys-on-surface-variant);
-      }
-
-      .shell-content {
-        padding: 1.5rem;
-        max-width: 1280px;
-        margin: 0 auto;
+      .content {
         width: 100%;
+        max-width: 1240px;
+        padding: 20px 28px 40px;
         box-sizing: border-box;
       }
 
       @media (max-width: 700px) {
-        .toolbar-title {
-          display: none;
-        }
-
-        .user-button-label {
-          display: none;
-        }
-
-        .shell-content {
-          padding: 1rem;
+        .content {
+          padding: 16px;
         }
       }
     `,
@@ -302,8 +303,10 @@ export class ShellComponent {
   private readonly notificationService = inject(NotificationService);
   private readonly breakpoint = inject(BreakpointObserver);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
 
   readonly user = this.auth.user;
+  readonly url = signal(this.router.url);
 
   readonly isMobile = signal(false);
   readonly sidenavOpen = signal(!this.breakpoint.isMatched('(max-width: 960px)'));
@@ -314,6 +317,18 @@ export class ShellComponent {
     return MENU_ITEMS.filter((item) => role !== null && item.roles.includes(role));
   });
 
+  /** Nombre de la sección actual: el ítem del menú que más calza con la URL. */
+  readonly section = computed(() => {
+    const url = this.url().split('?')[0];
+    const match = this.menuItems()
+      .filter((item) => url === item.route || url.startsWith(item.route + '/'))
+      .sort((a, b) => b.route.length - a.route.length)[0];
+    if (match) {
+      return match.label;
+    }
+    return url.startsWith('/app/groups') ? 'Grupo' : '';
+  });
+
   constructor() {
     this.breakpoint
       .observe('(max-width: 960px)')
@@ -322,6 +337,13 @@ export class ShellComponent {
         this.isMobile.set(result.matches);
         this.sidenavOpen.set(!result.matches);
       });
+
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.url.set(this.router.url));
 
     this.notificationService.refreshUnreadCount();
   }
