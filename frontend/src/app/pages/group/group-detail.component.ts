@@ -57,7 +57,7 @@ import {
           <button mat-stroked-button type="button" (click)="load()">Reintentar</button>
         </mat-card>
       } @else if (group(); as currentGroup) {
-        <a mat-button routerLink="/app/my-groups" class="back-link">
+        <a mat-button [routerLink]="backLink()" class="back-link">
           <mat-icon>arrow_back</mat-icon>
           Volver
         </a>
@@ -485,6 +485,21 @@ export class GroupDetailComponent implements OnInit {
       this.group()?.section?.teacher?.id === this.user()?.id,
   );
 
+  // Pantalla a la que vuelve cada rol: "Mis grupos" es solo de estudiantes.
+  readonly backLink = computed<(string | number)[]>(() => {
+    const sectionId = this.group()?.section?.id;
+
+    if (this.isTeacher() && sectionId) {
+      return ['/app/teacher/sections', sectionId];
+    }
+
+    if (this.isAdmin()) {
+      return ['/app/admin/sections'];
+    }
+
+    return ['/app/my-groups'];
+  });
+
   readonly canSeeApplications = computed(
     () => this.isLeader() || this.isAdmin() || this.isSectionTeacher(),
   );
@@ -648,7 +663,7 @@ export class GroupDetailComponent implements OnInit {
       this.groupService.delete(current.id).subscribe({
         next: () => {
           this.notify('Grupo eliminado.');
-          void this.router.navigate(['/app/my-groups']);
+          void this.router.navigate(this.backLink());
         },
         error: (error: unknown) => this.notifyError(error),
       });
@@ -675,7 +690,7 @@ export class GroupDetailComponent implements OnInit {
       this.groupService.leave(current.id).subscribe({
         next: () => {
           this.notify('Saliste del grupo.');
-          void this.router.navigate(['/app/my-groups']);
+          void this.router.navigate(this.backLink());
         },
         error: (error: unknown) => this.notifyError(error),
       });
