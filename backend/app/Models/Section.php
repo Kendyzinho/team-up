@@ -55,6 +55,11 @@ class Section extends Model
         return $this->hasMany(CoevaluationRound::class);
     }
 
+    public function groupProposals(): HasMany
+    {
+        return $this->hasMany(GroupProposal::class);
+    }
+
     public function isAssigned(): bool
     {
         return $this->group_mode === 'assigned';

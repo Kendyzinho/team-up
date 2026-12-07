@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SectionController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\Teacher\CoevaluationController as TeacherCoevaluationController;
+use App\Http\Controllers\Api\Teacher\ProposalController;
+use App\Http\Controllers\Api\Teacher\RosterController;
 use App\Http\Controllers\Api\Teacher\SectionController as TeacherSectionController;
 use Illuminate\Support\Facades\Route;
 
@@ -83,4 +85,11 @@ Route::middleware(['auth:sanctum', 'role:teacher,admin'])
         Route::post('/coevaluations/{round}/close', [TeacherCoevaluationController::class, 'close']);
         Route::post('/coevaluations/{round}/review', [TeacherCoevaluationController::class, 'review']);
         Route::post('/evaluations/{evaluation}/annul', [TeacherCoevaluationController::class, 'annul']);
+
+        Route::get('/sections/{section}/roster', [RosterController::class, 'index']);
+        Route::patch('/sections/{section}/mode', [RosterController::class, 'mode']);
+        Route::post('/sections/{section}/proposals', [ProposalController::class, 'store']);
+        Route::get('/proposals/{proposal}', [ProposalController::class, 'show']);
+        Route::patch('/proposals/{proposal}/move', [ProposalController::class, 'move']);
+        Route::post('/proposals/{proposal}/confirm', [ProposalController::class, 'confirm']);
     });

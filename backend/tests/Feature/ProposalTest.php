@@ -1,0 +1,134 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Group;
+use App\Models\GroupProposal;
+use App\Models\Section;
+use App\Models\User;
+use App\Notifications\GroupAssigned;
+use App\Services\Ai\AiClient;
+use App\Services\Ai\FakeAiClient;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class ProposalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $teacher;
+
+    private Section $section;
+
+    private Collection $students;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->teacher = User::factory()->teacher()->create();
+        $this->section = Section::factory()->assigned()->create(['teacher_id' => $this->teacher->id]);
+        $this->students = User::factory()->student()->count(7)->create();
+        $this->section->students()->attach($this->students->pluck('id'));
+        foreach ($this->students as $s) {
+            $s->profile()->create(['preferred_role' => 'dev', 'goal' => 'grade', 'availability' => ['lun' => ['m']]]);
+        }
+    }
+
+    private function propose(int $size = 3)
+    {
+        return $this->actingAs($this->teacher)
+            ->postJson("/api/teacher/sections/{$this->section->id}/proposals", ['group_size' => $size]);
+    }
+
+    public function test_crea_propuesta_con_ia(): void
+    {
+        $response = $this->propose()->assertCreated();
+
+        $response->assertJsonPath('data.source', 'ai')
+            ->assertJsonPath('data.status', 'draft')
+            ->assertJsonCount(3, 'data.groups');
+        $this->assertSame(7, collect($response->json('data.groups'))->sum(fn ($g) => count($g['members'])));
+    }
+
+    public function test_el_pedido_a_la_ia_es_anonimo(): void
+    {
+        $fake = new FakeAiClient;
+        $this->app->instance(AiClient::class, $fake);
+
+        $this->propose()->assertCreated();
+
+        foreach ($this->students as $s) {
+            $this->assertStringNotContainsString($s->name, $fake->prompts[0]);
+            $this->assertStringNotContainsString($s->email, $fake->prompts[0]);
+        }
+    }
+
+    public function test_si_la_ia_responde_mal_usa_el_respaldo(): void
+    {
+        $this->app->instance(AiClient::class, new class implements AiClient
+        {
+            public int $calls = 0;
+
+            public function generateJson(string $prompt, array $schema): array
+            {
+                $this->calls++;
+
+                return ['groups' => [['members' => ['A1'], 'leader' => 'A1', 'reason' => 'x']]];
+            }
+        });
+
+        $this->propose()->assertCreated()->assertJsonPath('data.source', 'fallback');
+        $this->assertSame(2, app(AiClient::class)->calls);
+    }
+
+    public function test_mover_y_confirmar_crea_los_grupos_y_avisa(): void
+    {
+        Notification::fake();
+        $proposal = $this->propose()->json('data');
+        $moved = $proposal['groups'][0]['members'][1]['id'];
+
+        $this->actingAs($this->teacher)
+            ->patchJson("/api/teacher/proposals/{$proposal['id']}/move", ['user_id' => $moved, 'to_group' => 2])
+            ->assertOk()
+            ->assertJsonPath('data.groups.2.members.2.id', $moved);
+
+        $this->actingAs($this->teacher)->postJson("/api/teacher/proposals/{$proposal['id']}/confirm")->assertOk();
+
+        $this->assertSame(3, Group::where('section_id', $this->section->id)->count());
+        $this->assertTrue(Group::where('section_id', $this->section->id)->get()
+            ->contains(fn ($g) => $g->members()->where('user_id', $moved)->exists() && $g->members()->count() === 3));
+        Notification::assertSentTo($this->students, GroupAssigned::class);
+        $this->assertSame('confirmed', GroupProposal::find($proposal['id'])->status);
+
+        $this->actingAs($this->teacher)->postJson("/api/teacher/proposals/{$proposal['id']}/confirm")->assertStatus(409);
+    }
+
+    public function test_en_modo_libre_no_se_arma_con_ia(): void
+    {
+        $this->section->update(['group_mode' => 'free']);
+
+        $this->propose()->assertStatus(409);
+    }
+
+    public function test_docente_cambia_el_modo(): void
+    {
+        $this->actingAs($this->teacher)
+            ->patchJson("/api/teacher/sections/{$this->section->id}/mode", ['group_mode' => 'free'])
+            ->assertOk();
+
+        $this->assertSame('free', $this->section->fresh()->group_mode);
+    }
+
+    public function test_inscritos_con_indice_solo_para_el_docente(): void
+    {
+        $this->actingAs($this->teacher)->getJson("/api/teacher/sections/{$this->section->id}/roster")
+            ->assertOk()
+            ->assertJsonCount(7, 'data')
+            ->assertJsonPath('data.0.engagement.level', 'none');
+
+        $this->actingAs($this->students[0])->getJson("/api/teacher/sections/{$this->section->id}/roster")
+            ->assertForbidden();
+    }
+}
