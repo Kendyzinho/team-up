@@ -55,8 +55,9 @@ class GroupingService
     {
         ['codes' => $codes, 'profiles' => $profiles] = $this->payload->build($this->unassigned($section));
         $codeList = array_keys($codes);
+        $levels = array_column($profiles, 'engagement', 'code');
 
-        [$proposal, $source] = $this->ask($profiles, $codeList, $size);
+        [$proposal, $source] = $this->ask($profiles, $codeList, $levels, $size);
 
         $section->groupProposals()->where('status', 'draft')->update(['status' => 'discarded']);
 
@@ -74,14 +75,14 @@ class GroupingService
     }
 
     /** @return array{0: array, 1: string} */
-    private function ask(array $profiles, array $codes, int $size): array
+    private function ask(array $profiles, array $codes, array $levels, int $size): array
     {
-        $prompt = $this->prompt($profiles, $size);
+        $prompt = $this->prompt($profiles, $levels, $size);
 
         try {
             for ($attempt = 1; $attempt <= 2; $attempt++) {
                 $result = $this->ai->generateJson($prompt, self::SCHEMA);
-                $errors = $this->validator->validate($result, $codes, $size);
+                $errors = $this->validator->validate($result, $codes, $size, $levels);
                 if ($errors === []) {
                     return [$result, 'ai'];
                 }
@@ -100,11 +101,15 @@ class GroupingService
         return [$this->fallback->group($students, $size), 'fallback'];
     }
 
-    private function prompt(array $profiles, int $size): string
+    private function prompt(array $profiles, array $levels, int $size): string
     {
         $n = count($profiles);
         $k = (int) ceil($n / $size);
         $json = json_encode($profiles, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        ['min_high' => $minHigh, 'max_low' => $maxLow] = ProposalValidator::limits($levels, $k);
+        $counts = array_count_values($levels);
+        $high = $counts['high'] ?? 0;
+        $low = $counts['low'] ?? 0;
 
         return <<<TXT
         Eres asistente de un docente universitario y debes formar grupos de trabajo.
@@ -113,9 +118,14 @@ class GroupingService
         {$size} integrantes o uno menos si la división no es exacta. Cada código aparece una
         sola vez y solo puedes usar los códigos de la lista.
 
-        Criterios, en orden de importancia:
-        1. Equilibrar el compromiso ("engagement": high, medium, low, none = sin datos).
-           Ningún grupo debe concentrar estudiantes "low"; reparte los "high" entre todos.
+        REGLAS OBLIGATORIAS de compromiso ("engagement": high, medium, low, none = sin datos).
+        Hay {$high} estudiantes "high" y {$low} "low". Por eso CADA grupo debe tener
+        al menos {$minHigh} "high" y como máximo {$maxLow} "low". El líder de un grupo no puede
+        ser "low" si en ese grupo hay alguien que no lo sea. Revisa estas cuentas grupo por
+        grupo antes de responder.
+
+        Criterios para decidir dentro de esas reglas, en orden de importancia:
+        1. Repartir parejo a los "high" y a los "low" entre todos los grupos.
         2. Complementar habilidades ("skills") y roles preferidos ("preferred_role").
         3. Que los integrantes compartan horarios ("availability": lun..sab con m = mañana,
            t = tarde, n = noche).
