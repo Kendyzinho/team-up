@@ -15,6 +15,8 @@ export interface Subject {
   name: string;
   description?: string | null;
   credits?: number | null;
+  semester?: number | null;
+  area?: string | null;
   is_active: boolean;
   sections_count?: number;
   sections?: Section[];
@@ -27,6 +29,7 @@ export interface Section {
   schedule?: string | null;
   room?: string | null;
   is_active: boolean;
+  group_mode?: 'free' | 'assigned';
   subject?: Subject;
   teacher?: User | null;
   groups_count?: number;
@@ -97,4 +100,190 @@ export interface NotificationResponse {
 export interface NotificationItemResponse {
   data: AppNotification;
   unread_count: number;
+}
+
+export type PreferredRole = 'lead' | 'dev' | 'design' | 'docs' | 'testing';
+export type Goal = 'pass' | 'grade' | 'learn';
+export type Day = 'lun' | 'mar' | 'mie' | 'jue' | 'vie' | 'sab';
+export type Slot = 'm' | 't' | 'n';
+export type Availability = Partial<Record<Day, Slot[]>>;
+export type EngagementLevel = 'high' | 'medium' | 'low' | 'none';
+
+export const ROLE_LABELS: Record<PreferredRole, string> = {
+  lead: 'Líder o coordinación',
+  dev: 'Desarrollo',
+  design: 'Diseño',
+  docs: 'Documentación',
+  testing: 'Testing',
+};
+
+export const GOAL_LABELS: Record<Goal, string> = {
+  pass: 'Aprobar',
+  grade: 'Buena nota',
+  learn: 'Aprender lo más posible',
+};
+
+export const DAY_LABELS: Record<Day, string> = {
+  lun: 'Lunes',
+  mar: 'Martes',
+  mie: 'Miércoles',
+  jue: 'Jueves',
+  vie: 'Viernes',
+  sab: 'Sábado',
+};
+
+export const SLOT_LABELS: Record<Slot, string> = { m: 'Mañana', t: 'Tarde', n: 'Noche' };
+
+export const ENGAGEMENT_LABELS: Record<EngagementLevel, string> = {
+  high: 'Alto',
+  medium: 'Medio',
+  low: 'Bajo',
+  none: 'Sin datos',
+};
+
+export interface Engagement {
+  level: EngagementLevel;
+  value: number | null;
+  count: number;
+}
+
+export interface CurriculumSubject {
+  id: number;
+  code: string;
+  name: string;
+  credits: number;
+  area: string;
+  approved: boolean;
+}
+
+export interface Curriculum {
+  semesters: { number: number; subjects: CurriculumSubject[] }[];
+  approved_credits: number;
+  total_credits: number;
+  percent: number;
+}
+
+export interface Skill {
+  id: number;
+  name: string;
+}
+
+export interface StudentProfile {
+  skills: number[];
+  preferred_role: PreferredRole | null;
+  availability: Availability;
+  goal: Goal | null;
+  bio: string | null;
+  github_url: string | null;
+  linkedin_url: string | null;
+  portfolio_url: string | null;
+}
+
+export interface Classmate {
+  id: number;
+  name: string;
+  skills: string[];
+  preferred_role: PreferredRole | null;
+  past_projects: { group: string; subject: string | null; period: string | null }[];
+}
+
+export interface RosterStudent {
+  id: number;
+  name: string;
+  email: string;
+  group: { id: number; name: string } | null;
+  engagement: Engagement;
+  skills: string[];
+  preferred_role: PreferredRole | null;
+  goal: Goal | null;
+  availability: Availability;
+  bio: string | null;
+  progress_percent: number;
+}
+
+export interface ProposalMember {
+  id: number;
+  name: string;
+  skills: string[];
+  preferred_role: PreferredRole | null;
+  engagement: Engagement;
+}
+
+export interface Proposal {
+  id: number;
+  section_id: number;
+  group_size: number;
+  source: 'ai' | 'fallback';
+  status: 'draft' | 'confirmed' | 'discarded';
+  groups: { leader_id: number | null; reason: string; members: ProposalMember[] }[];
+}
+
+export interface CoevaluationRound {
+  id: number;
+  section_id: number;
+  closes_at: string;
+  closed_at: string | null;
+  is_open: boolean;
+  ai_reviewed_at: string | null;
+  evaluations_count: number;
+}
+
+export interface RoundEvaluation {
+  id: number;
+  group: string | null;
+  evaluator: { id: number; name: string };
+  evaluated: { id: number; name: string };
+  contribution: number;
+  deadlines: number;
+  communication: number;
+  score: number;
+  comment: string | null;
+  ai_flag: string | null;
+  annulled_at: string | null;
+  alerts: ('discrepancy' | 'ai_contradiction')[];
+}
+
+/** "Alto 4,6 (de 7)" o "Sin datos". */
+export function engagementText(e: Engagement): string {
+  if (e.level === 'none' || e.value === null) {
+    return 'Sin datos';
+  }
+  const value = e.value.toFixed(1).replace('.', ',');
+  return `${ENGAGEMENT_LABELS[e.level]} ${value} (de ${e.count})`;
+}
+
+export interface MyRound {
+  round_id: number;
+  closes_at: string;
+  subject: string;
+  section: string;
+  group: string;
+  pending: { id: number; name: string }[];
+  done: { id: number; name: string }[];
+}
+
+export type CvEntryType = 'experience' | 'course' | 'project';
+
+export interface CvEntry {
+  id?: number;
+  type: CvEntryType;
+  title: string;
+  organization: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  description: string | null;
+  url: string | null;
+}
+
+export interface Cv {
+  name: string;
+  email: string;
+  career: string | null;
+  progress: { approved_credits: number; total_credits: number; percent: number };
+  summary: string | null;
+  skills: string[];
+  links: { github_url: string | null; linkedin_url: string | null; portfolio_url: string | null };
+  projects: { group: string; description: string | null; subject: string | null; period: string | null; role: 'leader' | 'member' }[];
+  education: { area: string; subjects: string[] }[];
+  entries: Record<CvEntryType, CvEntry[]>;
 }

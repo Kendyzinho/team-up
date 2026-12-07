@@ -1,0 +1,12 @@
+{
+  "name": "team-up-e2e",
+  "private": true,
+  "description": "Pruebas de punta a punta con Playwright (AP Final)",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

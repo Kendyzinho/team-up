@@ -66,11 +66,18 @@ const ACTIONS: QuickAction[] = [
     roles: ['admin'],
   },
   {
-    title: 'Notificaciones',
-    description: 'Revisa las novedades de tus grupos y postulaciones.',
-    icon: 'notifications',
-    route: '/app/notifications',
-    roles: ['student', 'teacher', 'admin'],
+    title: 'Mi perfil',
+    description: 'Indica tus habilidades, horarios y el rol que prefieres en un equipo.',
+    icon: 'badge',
+    route: '/app/profile',
+    roles: ['student'],
+  },
+  {
+    title: 'Mi currículum',
+    description: 'Arma tu currículum con tus ramos y proyectos y descárgalo en PDF.',
+    icon: 'description',
+    route: '/app/cv',
+    roles: ['student'],
   },
 ];
 

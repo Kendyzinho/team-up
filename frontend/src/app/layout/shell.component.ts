@@ -1,7 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
@@ -14,6 +13,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { Role } from '../core/models';
 import { NotificationService } from '../core/notification.service';
+import { NotificationBellComponent } from '../shared/notification-bell.component';
 import { RoleLabelPipe } from '../shared/role-label.pipe';
 
 interface MenuItem {
@@ -38,6 +38,10 @@ const MENU_ITEMS: MenuItem[] = [
     route: '/app/my-applications',
     roles: ['student'],
   },
+  { label: 'Coevaluación', icon: 'rate_review', route: '/app/coevaluation', roles: ['student'] },
+  { label: 'Mi malla', icon: 'school', route: '/app/curriculum', roles: ['student'] },
+  { label: 'Mi perfil', icon: 'badge', route: '/app/profile', roles: ['student'] },
+  { label: 'Mi currículum', icon: 'description', route: '/app/cv', roles: ['student'] },
   {
     label: 'Mis secciones',
     icon: 'co_present',
@@ -62,12 +66,6 @@ const MENU_ITEMS: MenuItem[] = [
     route: '/app/admin/users',
     roles: ['admin'],
   },
-  {
-    label: 'Notificaciones',
-    icon: 'notifications',
-    route: '/app/notifications',
-    roles: ['student', 'teacher', 'admin'],
-  },
 ];
 
 @Component({
@@ -82,10 +80,10 @@ const MENU_ITEMS: MenuItem[] = [
     MatIconModule,
     MatButtonModule,
     MatMenuModule,
-    MatBadgeModule,
     MatDividerModule,
     MatTooltipModule,
     RoleLabelPipe,
+    NotificationBellComponent,
   ],
   template: `
     <mat-sidenav-container class="shell-container">
@@ -145,17 +143,7 @@ const MENU_ITEMS: MenuItem[] = [
 
           <span class="spacer"></span>
 
-          <button
-            mat-icon-button
-            type="button"
-            routerLink="/app/notifications"
-            matTooltip="Notificaciones"
-            [matBadge]="unreadCount()"
-            [matBadgeHidden]="unreadCount() === 0"
-            matBadgeColor="accent"
-          >
-            <mat-icon>notifications</mat-icon>
-          </button>
+          <app-notification-bell />
 
           @if (user(); as currentUser) {
             <button mat-button type="button" [matMenuTriggerFor]="userMenu" class="user-button">
@@ -316,7 +304,6 @@ export class ShellComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly user = this.auth.user;
-  readonly unreadCount = this.notificationService.unreadCount;
 
   readonly isMobile = signal(false);
   readonly sidenavOpen = signal(!this.breakpoint.isMatched('(max-width: 960px)'));

@@ -36,6 +36,7 @@ class ApplicationReceived extends Notification
             'group_name' => $application->group->name,
             'section_id' => $application->group->section_id,
             'applicant_name' => $application->user->name,
+            'url' => '/app/groups/'.$application->group_id.'?tab=applications',
         ];
     }
 }

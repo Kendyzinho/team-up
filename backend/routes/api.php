@@ -5,10 +5,19 @@ use App\Http\Controllers\Api\Admin\SubjectController as AdminSubjectController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ClassmatesController;
+use App\Http\Controllers\Api\CoevaluationController;
+use App\Http\Controllers\Api\CurriculumController;
+use App\Http\Controllers\Api\CvController;
 use App\Http\Controllers\Api\GroupController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SectionController;
 use App\Http\Controllers\Api\SubjectController;
+use App\Http\Controllers\Api\Teacher\CoevaluationController as TeacherCoevaluationController;
+use App\Http\Controllers\Api\Teacher\GroupEditController;
+use App\Http\Controllers\Api\Teacher\ProposalController;
+use App\Http\Controllers\Api\Teacher\RosterController;
 use App\Http\Controllers\Api\Teacher\SectionController as TeacherSectionController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +49,26 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/applications/{application}', [ApplicationController::class, 'update']);
     Route::delete('/applications/{application}', [ApplicationController::class, 'cancel']);
 
+    Route::get('/skills', [ProfileController::class, 'skills']);
+    Route::get('/sections/{section}/classmates', [ClassmatesController::class, 'index'])->middleware('role:student');
+
+    Route::middleware('role:student')->prefix('my')->group(function () {
+        Route::get('/curriculum', [CurriculumController::class, 'show']);
+        Route::get('/profile', [ProfileController::class, 'show']);
+        Route::put('/profile', [ProfileController::class, 'update']);
+        Route::get('/coevaluations', [CoevaluationController::class, 'index']);
+
+        Route::get('/cv', [CvController::class, 'show']);
+        Route::get('/cv/pdf', [CvController::class, 'pdf']);
+        Route::post('/cv/summary', [CvController::class, 'generateSummary']);
+        Route::put('/cv/summary', [CvController::class, 'updateSummary']);
+        Route::post('/cv/entries', [CvController::class, 'storeEntry']);
+        Route::put('/cv/entries/{entry}', [CvController::class, 'updateEntry']);
+        Route::delete('/cv/entries/{entry}', [CvController::class, 'destroyEntry']);
+    });
+
+    Route::post('/coevaluations/{round}/evaluations', [CoevaluationController::class, 'store'])->middleware('role:student');
+
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead']);
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
@@ -59,4 +88,23 @@ Route::middleware(['auth:sanctum', 'role:teacher,admin'])
         Route::get('/sections', [TeacherSectionController::class, 'index']);
         Route::get('/sections/{section}', [TeacherSectionController::class, 'show']);
         Route::get('/sections/{section}/export', [TeacherSectionController::class, 'exportCsv']);
+
+        Route::get('/sections/{section}/coevaluations', [TeacherCoevaluationController::class, 'index']);
+        Route::post('/sections/{section}/coevaluations', [TeacherCoevaluationController::class, 'store']);
+        Route::get('/coevaluations/{round}', [TeacherCoevaluationController::class, 'show']);
+        Route::post('/coevaluations/{round}/close', [TeacherCoevaluationController::class, 'close']);
+        Route::post('/coevaluations/{round}/review', [TeacherCoevaluationController::class, 'review']);
+        Route::post('/evaluations/{evaluation}/annul', [TeacherCoevaluationController::class, 'annul']);
+
+        Route::get('/sections/{section}/roster', [RosterController::class, 'index']);
+        Route::patch('/sections/{section}/mode', [RosterController::class, 'mode']);
+        Route::post('/sections/{section}/proposals', [ProposalController::class, 'store']);
+        Route::get('/proposals/{proposal}', [ProposalController::class, 'show']);
+        Route::patch('/proposals/{proposal}/move', [ProposalController::class, 'move']);
+        Route::post('/proposals/{proposal}/confirm', [ProposalController::class, 'confirm']);
+
+        Route::post('/groups/{group}/members', [GroupEditController::class, 'add']);
+        Route::patch('/groups/{group}/members/{user}/move', [GroupEditController::class, 'move']);
+        Route::delete('/groups/{group}/members/{user}', [GroupEditController::class, 'remove']);
+        Route::patch('/groups/{group}/leader', [GroupEditController::class, 'leader']);
     });

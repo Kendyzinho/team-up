@@ -65,11 +65,26 @@ export const routes: Routes = [
         canActivate: [roleGuard('student')],
       },
       {
-        path: 'notifications',
+        path: 'curriculum',
         loadComponent: () =>
-          import('./pages/notifications/notifications.component').then(
-            (m) => m.NotificationsComponent,
-          ),
+          import('./pages/curriculum/curriculum.component').then((m) => m.CurriculumComponent),
+        canActivate: [roleGuard('student')],
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
+        canActivate: [roleGuard('student')],
+      },
+      {
+        path: 'coevaluation',
+        loadComponent: () =>
+          import('./pages/coevaluation/coevaluation.component').then((m) => m.CoevaluationComponent),
+        canActivate: [roleGuard('student')],
+      },
+      {
+        path: 'cv',
+        loadComponent: () => import('./pages/cv/cv.component').then((m) => m.CvComponent),
+        canActivate: [roleGuard('student')],
       },
       {
         path: 'admin/subjects',

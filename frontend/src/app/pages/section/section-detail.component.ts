@@ -14,6 +14,7 @@ import { CatalogService } from '../../core/catalog.service';
 import { ApplicationService } from '../../core/application.service';
 import { GroupService } from '../../core/group.service';
 import { Group, Section } from '../../core/models';
+import { ClassmatesPanelComponent } from '../../shared/classmates-panel.component';
 import {
   ApplyDialogComponent,
   ApplyDialogResult,
@@ -33,6 +34,7 @@ import {
     MatProgressBarModule,
     MatProgressSpinnerModule,
     RouterLink,
+    ClassmatesPanelComponent,
   ],
   template: `
     <section class="page">
@@ -67,7 +69,7 @@ import {
                 </div>
               </div>
 
-              @if (isStudent() && !memberOfSection()) {
+              @if (canSelfOrganize() && !memberOfSection()) {
                 <button mat-flat-button type="button" (click)="openCreateGroup()">
                   <mat-icon>add</mat-icon>
                   Crear grupo
@@ -103,6 +105,11 @@ import {
                 <mat-icon>check_circle</mat-icon>
                 Ya perteneces a un grupo en esta sección.
               </p>
+            } @else if (isStudent() && currentSection.group_mode === 'assigned') {
+              <p class="info-banner">
+                <mat-icon>info</mat-icon>
+                En esta sección los grupos los arma el docente.
+              </p>
             }
           </mat-card-content>
         </mat-card>
@@ -116,7 +123,7 @@ import {
           <mat-card class="state-card">
             <mat-icon>group_off</mat-icon>
             <p>Aún no hay grupos creados en esta sección.</p>
-            @if (isStudent() && !memberOfSection()) {
+            @if (canSelfOrganize() && !memberOfSection()) {
               <button mat-flat-button type="button" (click)="openCreateGroup()">
                 Sé el primero en crear uno
               </button>
@@ -175,6 +182,10 @@ import {
               </mat-card>
             }
           </div>
+        }
+
+        @if (canSelfOrganize() && !memberOfSection()) {
+          <app-classmates-panel [sectionId]="currentSection.id" />
         }
       }
     </section>
@@ -369,6 +380,10 @@ export class SectionDetailComponent implements OnInit {
 
   readonly isStudent = computed(() => this.auth.role() === 'student');
 
+  readonly canSelfOrganize = computed(
+    () => this.isStudent() && this.section()?.group_mode !== 'assigned',
+  );
+
   readonly myGroupIds = computed(() => new Set(this.myGroups().map((group) => group.id)));
 
   readonly memberOfSection = computed(() => {
@@ -406,7 +421,7 @@ export class SectionDetailComponent implements OnInit {
 
   canApply(group: Group): boolean {
     return (
-      this.isStudent() &&
+      this.canSelfOrganize() &&
       group.status === 'open' &&
       !group.is_full &&
       !this.memberOfSection()

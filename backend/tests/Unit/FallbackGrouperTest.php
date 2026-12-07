@@ -1,0 +1,56 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Services\Grouping\FallbackGrouper;
+use App\Services\Grouping\ProposalValidator;
+use PHPUnit\Framework\TestCase;
+
+class FallbackGrouperTest extends TestCase
+{
+    /** @return list<array{code: string, level: string, preferred_role: ?string}> */
+    private function students(int $n, int $high = 0): array
+    {
+        $levels = ['medium', 'low', 'none'];
+
+        return array_map(fn ($i) => [
+            'code' => 'A'.$i,
+            'level' => $i <= $high ? 'high' : $levels[$i % 3],
+            'preferred_role' => $i === $n ? 'lead' : 'dev',
+        ], range(1, $n));
+    }
+
+    public static function sizes(): array
+    {
+        return [[7, 3], [23, 5], [30, 5], [5, 5], [2, 4]];
+    }
+
+    /** @dataProvider sizes */
+    public function test_siempre_pasa_el_validador(int $n, int $size): void
+    {
+        $students = $this->students($n, 3);
+        $proposal = (new FallbackGrouper)->group($students, $size);
+
+        $this->assertSame([], (new ProposalValidator)->validate($proposal, array_column($students, 'code'), $size));
+    }
+
+    public function test_reparte_un_alto_por_grupo(): void
+    {
+        $students = $this->students(30, 6);
+        $proposal = (new FallbackGrouper)->group($students, 5);
+        $levels = array_column($students, 'level', 'code');
+
+        foreach ($proposal['groups'] as $group) {
+            $highs = array_filter($group['members'], fn ($c) => $levels[$c] === 'high');
+            $this->assertCount(1, $highs);
+        }
+    }
+
+    public function test_prefiere_lider_con_rol_de_liderazgo(): void
+    {
+        $students = $this->students(4);
+        $proposal = (new FallbackGrouper)->group($students, 4);
+
+        $this->assertSame('A4', $proposal['groups'][0]['leader']);
+    }
+}
