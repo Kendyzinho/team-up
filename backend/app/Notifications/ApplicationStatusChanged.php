@@ -38,6 +38,7 @@ class ApplicationStatusChanged extends Notification
             'group_name' => $application->group->name,
             'section_id' => $application->group->section_id,
             'status' => $application->status,
+            'url' => '/app/groups/'.$application->group_id,
         ];
     }
 }
