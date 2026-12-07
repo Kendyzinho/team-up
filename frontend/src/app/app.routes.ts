@@ -65,13 +65,6 @@ export const routes: Routes = [
         canActivate: [roleGuard('student')],
       },
       {
-        path: 'notifications',
-        loadComponent: () =>
-          import('./pages/notifications/notifications.component').then(
-            (m) => m.NotificationsComponent,
-          ),
-      },
-      {
         path: 'admin/subjects',
         loadComponent: () =>
           import('./pages/admin/subjects/admin-subjects.component').then(

@@ -36,3 +36,8 @@ a {
   --mdc-snackbar-container-color: var(--mat-sys-inverse-surface);
   --mdc-snackbar-supporting-text-color: var(--mat-sys-inverse-on-surface);
 }
+
+/* Campana de avisos: el menú de Material limita el ancho a 280px. */
+.mat-mdc-menu-panel.bell-menu {
+  max-width: 400px;
+}
