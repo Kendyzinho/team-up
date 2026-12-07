@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClassmatesController;
 use App\Http\Controllers\Api\CoevaluationController;
 use App\Http\Controllers\Api\CurriculumController;
+use App\Http\Controllers\Api\CvController;
 use App\Http\Controllers\Api\GroupController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
@@ -56,6 +57,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/profile', [ProfileController::class, 'show']);
         Route::put('/profile', [ProfileController::class, 'update']);
         Route::get('/coevaluations', [CoevaluationController::class, 'index']);
+
+        Route::get('/cv', [CvController::class, 'show']);
+        Route::get('/cv/pdf', [CvController::class, 'pdf']);
+        Route::post('/cv/summary', [CvController::class, 'generateSummary']);
+        Route::put('/cv/summary', [CvController::class, 'updateSummary']);
+        Route::post('/cv/entries', [CvController::class, 'storeEntry']);
+        Route::put('/cv/entries/{entry}', [CvController::class, 'updateEntry']);
+        Route::delete('/cv/entries/{entry}', [CvController::class, 'destroyEntry']);
     });
 
     Route::post('/coevaluations/{round}/evaluations', [CoevaluationController::class, 'store'])->middleware('role:student');
