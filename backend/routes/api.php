@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\SubjectController as AdminSubjectController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ClassmatesController;
 use App\Http\Controllers\Api\CurriculumController;
 use App\Http\Controllers\Api\GroupController;
 use App\Http\Controllers\Api\NotificationController;
@@ -43,6 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/applications/{application}', [ApplicationController::class, 'cancel']);
 
     Route::get('/skills', [ProfileController::class, 'skills']);
+    Route::get('/sections/{section}/classmates', [ClassmatesController::class, 'index'])->middleware('role:student');
 
     Route::middleware('role:student')->prefix('my')->group(function () {
         Route::get('/curriculum', [CurriculumController::class, 'show']);
