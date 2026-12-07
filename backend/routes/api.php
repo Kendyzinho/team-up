@@ -81,5 +81,6 @@ Route::middleware(['auth:sanctum', 'role:teacher,admin'])
         Route::post('/sections/{section}/coevaluations', [TeacherCoevaluationController::class, 'store']);
         Route::get('/coevaluations/{round}', [TeacherCoevaluationController::class, 'show']);
         Route::post('/coevaluations/{round}/close', [TeacherCoevaluationController::class, 'close']);
+        Route::post('/coevaluations/{round}/review', [TeacherCoevaluationController::class, 'review']);
         Route::post('/evaluations/{evaluation}/annul', [TeacherCoevaluationController::class, 'annul']);
     });

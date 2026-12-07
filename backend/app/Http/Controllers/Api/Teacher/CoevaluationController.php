@@ -8,6 +8,7 @@ use App\Models\PeerEvaluation;
 use App\Models\Section;
 use App\Models\User;
 use App\Notifications\CoevaluationOpened;
+use App\Services\Coevaluation\CommentReviewer;
 use App\Services\Coevaluation\DiscrepancyDetector;
 use App\Services\SectionRules;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +17,10 @@ use Illuminate\Support\Facades\Notification;
 
 class CoevaluationController extends Controller
 {
-    public function __construct(private DiscrepancyDetector $discrepancies)
+    public function __construct(
+        private DiscrepancyDetector $discrepancies,
+        private CommentReviewer $reviewer,
+    )
     {
     }
 
@@ -55,6 +59,12 @@ class CoevaluationController extends Controller
     {
         SectionRules::ensureTeaches($round->section, $request->user());
 
+        // Ronda vencida que nadie cerró: se cierra y se revisa una sola vez.
+        if ($round->closed_at === null && $round->closes_at->isPast()) {
+            $round->update(['closed_at' => $round->closes_at]);
+            $this->reviewer->review($round);
+        }
+
         $evaluations = $round->evaluations()->with(['evaluator:id,name', 'evaluated:id,name', 'group:id,name'])->orderBy('evaluated_id')->get();
         $byEvaluated = $evaluations->groupBy('evaluated_id');
 
@@ -88,9 +98,21 @@ class CoevaluationController extends Controller
 
         if ($round->closed_at === null) {
             $round->update(['closed_at' => now()]);
+            $this->reviewer->review($round);
         }
 
         return response()->json(['data' => $this->presentRound($round->loadCount('evaluations'))]);
+    }
+
+    public function review(Request $request, CoevaluationRound $round): JsonResponse
+    {
+        SectionRules::ensureTeaches($round->section, $request->user());
+        abort_if($round->isOpen(), 409, 'La coevaluación sigue abierta.');
+
+        $ok = $this->reviewer->review($round);
+        abort_unless($ok, 503, 'La IA no está disponible, intenta en un minuto.');
+
+        return response()->json(['data' => $this->presentRound($round->fresh()->loadCount('evaluations'))]);
     }
 
     public function annul(Request $request, PeerEvaluation $evaluation): JsonResponse
