@@ -1,4 +1,4 @@
-// Angular Material theming (Material 3).
+// Tema de la plataforma: estructura de Linear, tablas de GitHub e identidad UTA (Canvas).
 @use '@angular/material' as mat;
 
 html {
@@ -9,8 +9,97 @@ html {
         primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
-      typography: Roboto,
-      density: 0,
+      typography: Inter,
+      density: -1,
+    )
+  );
+
+  // Paleta UTA sobre los tokens de Material.
+  --uta-navy: #212d4a;
+  --uta-blue: #355085;
+  --uta-gold: #edb01c;
+  --border: #d0d7de;
+  --border-soft: #eaeef2;
+  --canvas: #f6f8fa;
+  --muted: #59636e;
+  --high: #1a7f37;
+  --medium: #9a6700;
+  --low: #cf222e;
+
+  --mat-sys-primary: var(--uta-blue);
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: #e3e9f4;
+  --mat-sys-on-primary-container: #1d2f55;
+  --mat-sys-secondary-container: #e3e9f4;
+  --mat-sys-surface: #ffffff;
+  --mat-sys-surface-container-low: var(--canvas);
+  --mat-sys-surface-container: #ffffff;
+  --mat-sys-surface-container-high: #ffffff;
+  --mat-sys-on-surface: #1f2328;
+  --mat-sys-on-surface-variant: var(--muted);
+  --mat-sys-outline: #8c959f;
+  --mat-sys-outline-variant: var(--border);
+  --mat-sys-error: var(--low);
+
+  // Componentes: sin sombras, bordes finos, esquinas de 6px.
+  @include mat.card-overrides(
+    (
+      elevated-container-elevation: none,
+      elevated-container-shape: 6px,
+      outlined-container-shape: 6px,
+      outlined-outline-color: var(--border),
+      elevated-container-color: #ffffff,
+    )
+  );
+  @include mat.button-overrides(
+    (
+      filled-container-shape: 6px,
+      outlined-container-shape: 6px,
+      text-container-shape: 6px,
+      protected-container-shape: 6px,
+      filled-container-height: 32px,
+      outlined-container-height: 32px,
+      text-container-height: 32px,
+      protected-container-height: 32px,
+      outlined-outline-color: var(--border),
+      outlined-label-text-color: #1f2328,
+    )
+  );
+  @include mat.tabs-overrides(
+    (
+      active-indicator-color: var(--uta-gold),
+      active-focus-indicator-color: var(--uta-gold),
+      active-hover-indicator-color: var(--uta-gold),
+      active-indicator-height: 2px,
+      active-label-text-color: #1f2328,
+      active-focus-label-text-color: #1f2328,
+      active-hover-label-text-color: #1f2328,
+      inactive-label-text-color: var(--muted),
+      label-text-weight: 500,
+      divider-color: var(--border),
+    )
+  );
+  @include mat.button-toggle-overrides(
+    (
+      shape: 6px,
+      height: 30px,
+      selected-state-background-color: var(--uta-navy),
+      selected-state-text-color: #ffffff,
+      divider-color: var(--border),
+      text-color: #1f2328,
+      label-text-size: 13px,
+      label-text-weight: 500,
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: 8px,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 6px,
+      outlined-outline-color: var(--border),
     )
   );
 }
@@ -21,9 +110,9 @@ html {
 
 body {
   color-scheme: light;
-  background-color: var(--mat-sys-surface-container-low);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
+  background-color: var(--canvas);
+  color: #1f2328;
+  font: 400 14px/1.45 Inter, system-ui, sans-serif;
   margin: 0;
   height: 100%;
 }
@@ -32,12 +121,205 @@ a {
   color: inherit;
 }
 
+.material-symbols-outlined {
+  font-variation-settings: 'wght' 300, 'FILL' 0, 'opsz' 20;
+}
+
+// Tarjetas: caja con borde, sin sombra.
+.mat-mdc-card {
+  border: 1px solid var(--border);
+  box-shadow: none !important;
+}
+
+// Pestañas alineadas a la izquierda, como GitHub.
+.mat-mdc-tab-header {
+  margin-bottom: 1rem;
+}
+
+.mat-mdc-tab-group .mat-mdc-tab {
+  flex-grow: 0 !important;
+  min-width: 0;
+  padding: 0 14px;
+}
+
+.mat-mdc-tab .mdc-tab__text-label {
+  letter-spacing: 0;
+}
+
+// Botones sin mayúsculas forzadas ni espaciado extra.
+.mat-mdc-button-base {
+  letter-spacing: 0 !important;
+  font-weight: 500 !important;
+}
+
+.mat-mdc-unelevated-button.mat-primary,
+.mat-mdc-unelevated-button:not(.mat-warn) {
+  --mdc-filled-button-container-color: var(--uta-blue);
+}
+
+.mat-mdc-outlined-button {
+  background: #fff;
+}
+
+// Chips como etiquetas sobrias con borde (sin colores pastel).
+.mat-mdc-standard-chip {
+  --mdc-chip-elevated-container-color: #fff;
+  --mdc-chip-outline-color: var(--border);
+  --mdc-chip-container-shape-radius: 12px;
+  --mdc-chip-label-text-size: 12px;
+  --mdc-chip-container-height: 22px;
+  border: 1px solid var(--border);
+}
+
+// Utilidades compartidas por las pantallas.
+.page-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.page-meta {
+  margin: 4px 0 16px;
+  color: var(--muted);
+}
+
+.box {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.box-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--border);
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+table.data th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--canvas);
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+table.data td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+}
+
+table.data tr:last-child td {
+  border-bottom: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 12px;
+}
+
+.label {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.count {
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: #eff2f5;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.level.high { color: var(--high); font-weight: 600; }
+.level.medium { color: var(--medium); }
+.level.low { color: var(--low); font-weight: 600; }
+.level.none { color: var(--muted); }
+
 .mat-mdc-snack-bar-container {
-  --mdc-snackbar-container-color: var(--mat-sys-inverse-surface);
-  --mdc-snackbar-supporting-text-color: var(--mat-sys-inverse-on-surface);
+  --mdc-snackbar-container-color: #1f2328;
+  --mdc-snackbar-supporting-text-color: #fff;
 }
 
 /* Campana de avisos: el menú de Material limita el ancho a 280px. */
 .mat-mdc-menu-panel.bell-menu {
   max-width: 400px;
+}
+
+// Botones de ícono dentro de tablas: 32px para no agrandar las filas.
+table.data .mat-mdc-icon-button.mat-mdc-button-base {
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+}
+
+// Sin fondo gris en la pestaña después del clic.
+.mat-mdc-tab .mdc-tab__ripple::before,
+.mat-mdc-tab .mat-ripple-element {
+  display: none;
+}
+
+.mat-button-toggle-group-appearance-standard {
+  border-color: var(--border) !important;
+}
+
+// Encabezado de página heredado de las pantallas antiguas.
+.page-header h1 {
+  margin: 0;
+  font-size: 20px !important;
+  font-weight: 600;
+}
+
+// Tablas de Material con el mismo aspecto que table.data.
+.mat-mdc-table {
+  --mat-table-header-headline-color: var(--muted);
+  --mat-table-header-headline-size: 12px;
+  --mat-table-header-headline-weight: 600;
+  --mat-table-header-container-height: 36px;
+  --mat-table-row-item-container-height: 44px;
+  --mat-table-row-item-outline-color: var(--border-soft);
+  --mat-table-background-color: #fff;
+}
+
+.mat-mdc-header-row {
+  background: var(--canvas);
+}
+
+.mat-mdc-table .mat-mdc-icon-button.mat-mdc-button-base {
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+}
+
+.table-card,
+.mat-mdc-card.table-card {
+  overflow: hidden;
+  padding: 0;
+}
+
+.mat-mdc-card.table-card {
+  border: 1px solid var(--border) !important;
+  border-radius: 6px;
 }

@@ -37,7 +37,6 @@ import {
       <header class="page-header">
         <div>
           <h1>Asignaturas</h1>
-          <p>Administra los ramos disponibles en la plataforma.</p>
         </div>
         <button mat-flat-button type="button" (click)="openCreate()">
           <mat-icon>add</mat-icon>

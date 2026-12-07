@@ -38,7 +38,6 @@ import {
       <header class="page-header">
         <div>
           <h1>Secciones</h1>
-          <p>Configura secciones, horarios y docentes asignados.</p>
         </div>
         <button mat-flat-button type="button" (click)="openCreate()">
           <mat-icon>add</mat-icon>

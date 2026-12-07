@@ -45,7 +45,6 @@ import {
       <header class="page-header">
         <div>
           <h1>Usuarios</h1>
-          <p>Gestiona cuentas de estudiantes, docentes y administradores.</p>
         </div>
         <button mat-flat-button type="button" (click)="openCreate()">
           <mat-icon>person_add</mat-icon>

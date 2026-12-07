@@ -102,7 +102,8 @@ const ASPECTS: { key: 'contribution' | 'deadlines' | 'communication'; label: str
     `
       h1 {
         margin: 0 0 1rem;
-        font-size: 1.6rem;
+        font-size: 20px;
+        font-weight: 600;
       }
 
       h2 {

@@ -11,7 +11,6 @@ import { RouterLink } from '@angular/router';
     <mat-card class="unauthorized-card">
       <mat-icon class="icon">lock</mat-icon>
       <h1>Acceso no permitido</h1>
-      <p>No tienes permisos para acceder a esta sección de la plataforma.</p>
       <a mat-flat-button routerLink="/app">Volver al inicio</a>
     </mat-card>
   `,

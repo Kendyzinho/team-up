@@ -8,7 +8,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Observable } from 'rxjs';
 import { extractApiError } from '../../../core/api-error';
-import { engagementText, Group, ROLE_LABELS, RosterStudent, Section } from '../../../core/models';
+import { ENGAGEMENT_LABELS, Group, ROLE_LABELS, RosterStudent, Section } from '../../../core/models';
 import { TeacherService } from '../../../core/teacher.service';
 
 @Component({
@@ -22,11 +22,13 @@ import { TeacherService } from '../../../core/teacher.service';
     MatTooltipModule,
   ],
   template: `
-    <div class="toolbar">
-      <div>
-        <strong>{{ students().length }} inscritos</strong>, {{ withoutGroup() }} sin grupo
-      </div>
+    <div class="box">
+    <div class="box-header">
+      <strong>{{ students().length }} inscritos</strong>
+      <span class="muted">{{ withoutGroup() }} sin grupo</span>
+      <span class="spacer"></span>
       <mat-button-toggle-group
+        hideSingleSelectionIndicator
         [value]="section().group_mode"
         (change)="setMode($event.value)"
         aria-label="Modo de formación de grupos"
@@ -39,7 +41,7 @@ import { TeacherService } from '../../../core/teacher.service';
     @if (loading()) {
       <mat-progress-bar mode="indeterminate" />
     } @else {
-      <table class="roster">
+      <table class="data">
         <thead>
           <tr>
             <th>Estudiante</th>
@@ -60,10 +62,15 @@ import { TeacherService } from '../../../core/teacher.service';
                   <span class="leader">líder</span>
                 }
               </td>
-              <td class="nowrap">{{ s.group?.name ?? 'Sin grupo' }}</td>
-              <td [class]="'level ' + s.engagement.level">{{ text(s) }}</td>
+              <td class="nowrap" [class.muted]="!s.group">{{ s.group?.name ?? 'Sin grupo' }}</td>
+              <td class="nowrap">
+                <span [class]="'level ' + s.engagement.level">{{ levelText(s) }}</span>
+                @if (s.engagement.count > 0) {
+                  <span class="muted small"> ({{ s.engagement.count }})</span>
+                }
+              </td>
               <td>{{ s.preferred_role ? roles[s.preferred_role] : '' }}</td>
-              <td class="skills">{{ s.skills.join(', ') }}</td>
+              <td class="muted small">{{ s.skills.join(', ') }}</td>
               <td class="nowrap">{{ s.progress_percent }} %</td>
               <td>
                 <button mat-icon-button type="button" [matMenuTriggerFor]="menu" aria-label="Acciones">
@@ -108,69 +115,25 @@ import { TeacherService } from '../../../core/teacher.service';
         </tbody>
       </table>
     }
+    </div>
   `,
   styles: [
     `
-      .toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        margin: 1rem 0;
+      .spacer {
+        flex: 1;
       }
 
-      .roster {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.9rem;
-      }
-
-      .roster th {
-        text-align: left;
-        font-weight: 600;
-        padding: 0.5rem;
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
-      }
-
-      .roster td {
-        padding: 0.35rem 0.5rem;
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
-      }
-
-      .nowrap,
-      .level {
+      .nowrap {
         white-space: nowrap;
       }
 
-      .skills {
-        color: var(--mat-sys-on-surface-variant);
-        font-size: 0.8rem;
-      }
-
       .leader {
-        margin-left: 0.4rem;
-        font-size: 0.75rem;
-        color: var(--mat-sys-primary);
+        margin-left: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--uta-blue);
       }
 
-      .level.high {
-        color: #1b6e3a;
-        font-weight: 600;
-      }
-
-      .level.medium {
-        color: #8a5a00;
-      }
-
-      .level.low {
-        color: var(--mat-sys-error);
-        font-weight: 600;
-      }
-
-      .level.none {
-        color: var(--mat-sys-on-surface-variant);
-      }
     `,
   ],
 })
@@ -206,8 +169,10 @@ export class RosterTabComponent implements OnInit {
     });
   }
 
-  text(s: RosterStudent): string {
-    return engagementText(s.engagement);
+  levelText(s: RosterStudent): string {
+    return s.engagement.value === null
+      ? 'Sin datos'
+      : `${ENGAGEMENT_LABELS[s.engagement.level]} ${s.engagement.value.toFixed(1).replace('.', ',')}`;
   }
 
   isLeader(s: RosterStudent): boolean {

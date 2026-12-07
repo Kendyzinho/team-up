@@ -41,9 +41,8 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
     <div class="auth-page">
       <mat-card class="auth-card">
         <div class="auth-header">
-          <div class="auth-mark">UTA</div>
+          <img class="auth-logo" src="logos/uta-horizontal.png" alt="Universidad de Tarapacá" />
           <h1>Crear cuenta de estudiante</h1>
-          <p>Regístrate con tu correo institucional @alumnos.uta.cl.</p>
         </div>
 
         @if (loading()) {
@@ -132,15 +131,23 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
   `,
   styles: [
     `
+      .auth-logo {
+        display: block;
+        width: 220px;
+        height: auto;
+        margin: 0 auto 12px;
+      }
+
+      .auth-card {
+        border: 1px solid var(--border) !important;
+      }
+
       .auth-page {
         min-height: 100vh;
         display: grid;
         place-items: center;
         padding: 2rem 1rem;
-        background:
-          radial-gradient(circle at top left, rgba(33, 150, 243, 0.18), transparent 45%),
-          radial-gradient(circle at bottom right, rgba(156, 39, 176, 0.16), transparent 45%),
-          var(--mat-sys-surface-container-low);
+        background: var(--canvas);
       }
 
       .auth-card {

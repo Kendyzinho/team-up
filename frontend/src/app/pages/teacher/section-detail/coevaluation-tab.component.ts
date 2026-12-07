@@ -67,7 +67,8 @@ import { TeacherService } from '../../../core/teacher.service';
       @if (visible().length === 0) {
         <p class="muted">No hay evaluaciones para mostrar.</p>
       } @else {
-        <table class="evals">
+        <div class="box">
+        <table class="data">
           <thead>
             <tr>
               <th>Grupo</th>
@@ -90,7 +91,7 @@ import { TeacherService } from '../../../core/teacher.service';
                 <td>{{ e.contribution }}</td>
                 <td>{{ e.deadlines }}</td>
                 <td>{{ e.communication }}</td>
-                <td><strong>{{ e.score.toFixed(1).replace('.', ',') }}</strong></td>
+                <td class="nowrap"><strong>{{ e.score.toFixed(1).replace('.', ',') }}</strong></td>
                 <td class="comment">
                   @if (e.comment) {
                     <span>{{ e.comment }}</span>
@@ -114,6 +115,7 @@ import { TeacherService } from '../../../core/teacher.service';
             }
           </tbody>
         </table>
+        </div>
       }
     } @else if (rounds().length === 0) {
       <p class="muted">Todavía no has abierto ninguna coevaluación en esta sección.</p>
@@ -126,43 +128,34 @@ import { TeacherService } from '../../../core/teacher.service';
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 1rem;
-        margin: 1rem 0;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .toolbar {
+        margin-top: 8px;
       }
 
       .days {
         width: 140px;
       }
 
-      .evals {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.88rem;
-      }
-
-      .evals th {
-        text-align: left;
-        font-weight: 600;
-        padding: 0.5rem;
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
-      }
-
-      .evals td {
-        padding: 0.4rem 0.5rem;
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
-        vertical-align: top;
+      .nowrap {
+        white-space: nowrap;
       }
 
       .comment {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
         max-width: 380px;
       }
 
+      .comment span {
+        display: block;
+      }
+
       .alert {
-        color: var(--mat-sys-error);
-        font-size: 0.82rem;
+        margin-top: 2px;
+        color: var(--low);
+        font-size: 12px;
       }
 
       .annulled td {
@@ -171,7 +164,7 @@ import { TeacherService } from '../../../core/teacher.service';
       }
 
       .muted {
-        color: var(--mat-sys-on-surface-variant);
+        color: var(--muted);
       }
     `,
   ],

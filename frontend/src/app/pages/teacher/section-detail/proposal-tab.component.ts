@@ -1,7 +1,6 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,7 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { extractApiError } from '../../../core/api-error';
-import { engagementText, Proposal, ProposalMember, ROLE_LABELS, Section } from '../../../core/models';
+import { ENGAGEMENT_LABELS, Proposal, ProposalMember, ROLE_LABELS, Section } from '../../../core/models';
 import { TeacherService } from '../../../core/teacher.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confirm-dialog.component';
 
@@ -19,7 +18,6 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
   imports: [
     FormsModule,
     MatButtonModule,
-    MatCardModule,
     MatFormFieldModule,
     MatIconModule,
     MatMenuModule,
@@ -28,9 +26,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
   ],
   template: `
     @if (section().group_mode !== 'assigned') {
-      <p class="note">
-        Para armar grupos con IA, cambia la sección a "Asignada por el docente" en la pestaña Inscritos.
-      </p>
+      <p class="muted">Para armar grupos con IA, cambia la sección a "Asignada por el docente" en la pestaña Inscritos.</p>
     } @else {
       <div class="toolbar">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -41,50 +37,60 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
             }
           </mat-select>
         </mat-form-field>
-        <button mat-flat-button type="button" [disabled]="working()" (click)="propose()">
+        <button mat-flat-button type="button" [class.secondary]="!!proposal()" [disabled]="working()" (click)="propose()">
           <mat-icon>auto_awesome</mat-icon>
-          {{ proposal() ? 'Pedir otra propuesta' : 'Armar grupos con IA' }}
+          {{ proposal() ? 'Otra propuesta' : 'Armar grupos con IA' }}
         </button>
+        @if (proposal()) {
+          <span class="spacer"></span>
+          <button mat-flat-button type="button" [disabled]="working()" (click)="confirm()">Confirmar grupos</button>
+        }
       </div>
 
       @if (working()) {
-        <p class="note">Armando los grupos, puede tardar unos segundos...</p>
+        <p class="muted">Armando los grupos...</p>
         <mat-progress-bar mode="indeterminate" />
       }
 
       @if (proposal(); as p) {
-        <p class="source">
+        <p class="muted">
           @if (p.source === 'ai') {
-            Propuesta de la IA. Revisa, mueve alumnos si hace falta y confirma.
+            Propuesta de la IA, {{ p.groups.length }} grupos.
           } @else {
-            La IA no respondió a tiempo o no cumplió las reglas: esta es una propuesta automática equilibrada por compromiso.
+            Propuesta automática equilibrada por compromiso (la IA no respondió o no cumplió las reglas), {{ p.groups.length }} grupos.
           }
         </p>
 
         <div class="grid">
           @for (group of p.groups; track $index; let gi = $index) {
-            <mat-card class="group">
-              <mat-card-content>
-                <h3>Grupo {{ gi + 1 }} <small>({{ group.members.length }})</small></h3>
+            <div class="box group">
+              <div class="box-header">
+                <strong>Grupo {{ gi + 1 }}</strong>
+                <span class="spacer"></span>
+                <span class="muted small">{{ group.members.length }} integrantes</span>
+              </div>
+              <div class="group-body">
                 <p class="reason">{{ group.reason }}</p>
                 <ul>
                   @for (m of group.members; track m.id) {
                     <li>
                       <div class="member">
-                        <span class="name">
+                        <span>
                           {{ m.name }}
                           @if (m.id === group.leader_id) {
                             <span class="leader">líder</span>
                           }
                         </span>
-                        <span [class]="'level ' + m.engagement.level">{{ text(m) }}</span>
+
                         @if (m.preferred_role) {
-                          <span class="meta">Prefiere: {{ roles[m.preferred_role] }}</span>
-                        }
-                        @if (m.skills.length) {
-                          <span class="meta">{{ m.skills.join(', ') }}</span>
+                          <span class="meta">{{ roles[m.preferred_role] }}</span>
                         }
                       </div>
+                      <span class="right">
+                        <span [class]="'level ' + m.engagement.level">{{ levelText(m) }}</span>
+                        @if (m.engagement.count > 0) {
+                          <span class="muted small">&nbsp;({{ m.engagement.count }})</span>
+                        }
                       <button mat-icon-button type="button" [matMenuTriggerFor]="move" aria-label="Mover a otro grupo">
                         <mat-icon>swap_horiz</mat-icon>
                       </button>
@@ -95,16 +101,13 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
                           }
                         }
                       </mat-menu>
+                      </span>
                     </li>
                   }
                 </ul>
-              </mat-card-content>
-            </mat-card>
+              </div>
+            </div>
           }
-        </div>
-
-        <div class="actions">
-          <button mat-flat-button type="button" [disabled]="working()" (click)="confirm()">Confirmar grupos</button>
         </div>
       }
     }
@@ -114,34 +117,34 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
       .toolbar {
         display: flex;
         align-items: center;
-        gap: 1rem;
-        margin: 1rem 0;
+        gap: 12px;
+        margin: 8px 0 12px;
       }
 
-      .note,
-      .source {
-        color: var(--mat-sys-on-surface-variant);
+      .secondary {
+        --mdc-filled-button-container-color: #fff;
+        --mdc-filled-button-label-text-color: #1f2328;
+        border: 1px solid var(--border);
+      }
+
+      .spacer {
+        flex: 1;
       }
 
       .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-        gap: 1rem;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 14px;
       }
 
-      h3 {
-        margin: 0;
-        font-size: 1.05rem;
-      }
-
-      h3 small {
-        font-weight: 400;
-        color: var(--mat-sys-on-surface-variant);
+      .group-body {
+        padding: 10px 14px;
       }
 
       .reason {
-        margin: 0.35rem 0 0.75rem;
-        font-size: 0.88rem;
+        margin: 0 0 6px;
+        color: var(--muted);
+        font-size: 13px;
       }
 
       ul {
@@ -154,57 +157,37 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 0.5rem;
-        padding: 0.35rem 0;
-        border-top: 1px solid var(--mat-sys-outline-variant);
+        gap: 8px;
+        padding: 6px 0;
+        border-top: 1px solid var(--border-soft);
+      }
+
+      li:first-child {
+        border-top: 0;
       }
 
       .member {
         display: grid;
-        gap: 0.1rem;
-        font-size: 0.88rem;
-      }
-
-      .name {
-        font-weight: 600;
       }
 
       .meta {
-        font-size: 0.78rem;
-        color: var(--mat-sys-on-surface-variant);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .right {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        white-space: nowrap;
+        font-size: 13px;
       }
 
       .leader {
-        margin-left: 0.35rem;
-        font-weight: 400;
-        font-size: 0.75rem;
-        color: var(--mat-sys-primary);
-      }
-
-      .level {
-        font-size: 0.8rem;
-      }
-
-      .level.high {
-        color: #1b6e3a;
-      }
-
-      .level.medium {
-        color: #8a5a00;
-      }
-
-      .level.low {
-        color: var(--mat-sys-error);
-      }
-
-      .level.none {
-        color: var(--mat-sys-on-surface-variant);
-      }
-
-      .actions {
-        display: flex;
-        justify-content: flex-end;
-        margin-top: 1rem;
+        margin-left: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--uta-blue);
       }
     `,
   ],
@@ -224,8 +207,10 @@ export class ProposalTabComponent {
 
   size = 5;
 
-  text(m: ProposalMember): string {
-    return engagementText(m.engagement);
+  levelText(m: ProposalMember): string {
+    return m.engagement.value === null
+      ? 'Sin datos'
+      : `${ENGAGEMENT_LABELS[m.engagement.level]} ${m.engagement.value.toFixed(1).replace('.', ',')}`;
   }
 
   propose(): void {
