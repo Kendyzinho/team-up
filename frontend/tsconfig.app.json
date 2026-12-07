@@ -10,7 +10,6 @@
     "src/**/*.ts"
   ],
   "exclude": [
-    "src/**/*.spec.ts",
-    "src/app/layout/shell.component.ts"
+    "src/**/*.spec.ts"
   ]
 }
