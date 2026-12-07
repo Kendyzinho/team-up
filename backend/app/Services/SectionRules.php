@@ -14,6 +14,16 @@ class SectionRules
         return $section->students()->whereKey($user->id)->exists();
     }
 
+    /** El docente de la sección o un admin; si no, 403. */
+    public static function ensureTeaches(Section $section, User $user): void
+    {
+        abort_unless(
+            $user->isAdmin() || $section->teacher_id === $user->id,
+            403,
+            'No tienes acceso a esta sección.',
+        );
+    }
+
     /** @throws ValidationException */
     public static function ensureCanSelfOrganize(Section $section, User $user, string $field): void
     {

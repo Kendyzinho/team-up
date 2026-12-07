@@ -6,12 +6,14 @@ use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClassmatesController;
+use App\Http\Controllers\Api\CoevaluationController;
 use App\Http\Controllers\Api\CurriculumController;
 use App\Http\Controllers\Api\GroupController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SectionController;
 use App\Http\Controllers\Api\SubjectController;
+use App\Http\Controllers\Api\Teacher\CoevaluationController as TeacherCoevaluationController;
 use App\Http\Controllers\Api\Teacher\SectionController as TeacherSectionController;
 use Illuminate\Support\Facades\Route;
 
@@ -50,7 +52,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/curriculum', [CurriculumController::class, 'show']);
         Route::get('/profile', [ProfileController::class, 'show']);
         Route::put('/profile', [ProfileController::class, 'update']);
+        Route::get('/coevaluations', [CoevaluationController::class, 'index']);
     });
+
+    Route::post('/coevaluations/{round}/evaluations', [CoevaluationController::class, 'store'])->middleware('role:student');
 
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead']);
@@ -71,4 +76,10 @@ Route::middleware(['auth:sanctum', 'role:teacher,admin'])
         Route::get('/sections', [TeacherSectionController::class, 'index']);
         Route::get('/sections/{section}', [TeacherSectionController::class, 'show']);
         Route::get('/sections/{section}/export', [TeacherSectionController::class, 'exportCsv']);
+
+        Route::get('/sections/{section}/coevaluations', [TeacherCoevaluationController::class, 'index']);
+        Route::post('/sections/{section}/coevaluations', [TeacherCoevaluationController::class, 'store']);
+        Route::get('/coevaluations/{round}', [TeacherCoevaluationController::class, 'show']);
+        Route::post('/coevaluations/{round}/close', [TeacherCoevaluationController::class, 'close']);
+        Route::post('/evaluations/{evaluation}/annul', [TeacherCoevaluationController::class, 'annul']);
     });
