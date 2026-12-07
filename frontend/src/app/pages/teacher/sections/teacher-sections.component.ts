@@ -53,7 +53,7 @@ import { TeacherService } from '../../../core/teacher.service';
                 <div mat-card-avatar class="avatar">{{ section.code }}</div>
                 <mat-card-title>{{ section.subject?.name }}</mat-card-title>
                 <mat-card-subtitle>
-                  {{ section.subject?.code }} · Periodo {{ section.period }}
+                  {{ section.subject?.code }}, periodo {{ section.period }}
                 </mat-card-subtitle>
               </mat-card-header>
 

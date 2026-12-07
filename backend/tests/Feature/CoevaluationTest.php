@@ -78,6 +78,15 @@ class CoevaluationTest extends TestCase
             ->assertStatus(409);
     }
 
+    public function test_no_se_abre_en_seccion_inactiva(): void
+    {
+        $this->section->update(['is_active' => false]);
+
+        $this->actingAs($this->teacher)
+            ->postJson("/api/teacher/sections/{$this->section->id}/coevaluations", ['days' => 7])
+            ->assertStatus(409);
+    }
+
     public function test_otro_docente_no_puede_abrir(): void
     {
         $other = User::factory()->teacher()->create();

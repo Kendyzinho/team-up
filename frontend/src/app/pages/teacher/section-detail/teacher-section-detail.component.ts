@@ -8,10 +8,14 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTabsModule } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { extractApiError } from '../../../core/api-error';
 import { Section } from '../../../core/models';
 import { TeacherService } from '../../../core/teacher.service';
+import { CoevaluationTabComponent } from './coevaluation-tab.component';
+import { ProposalTabComponent } from './proposal-tab.component';
+import { RosterTabComponent } from './roster-tab.component';
 
 @Component({
   selector: 'app-teacher-section-detail',
@@ -25,6 +29,10 @@ import { TeacherService } from '../../../core/teacher.service';
     MatDividerModule,
     MatExpansionModule,
     MatProgressSpinnerModule,
+    MatTabsModule,
+    RosterTabComponent,
+    ProposalTabComponent,
+    CoevaluationTabComponent,
   ],
   template: `
     <section class="page">
@@ -55,7 +63,7 @@ import { TeacherService } from '../../../core/teacher.service';
                   <mat-chip>Sección {{ currentSection.code }}</mat-chip>
                   <mat-chip>{{ currentSection.period }}</mat-chip>
                   <mat-chip>{{ currentSection.groups?.length ?? 0 }} grupo(s)</mat-chip>
-                  <mat-chip>{{ totalMembers() }} estudiante(s)</mat-chip>
+                  <mat-chip>{{ totalMembers() }} en grupos</mat-chip>
                 </mat-chip-set>
               </div>
 
@@ -82,10 +90,12 @@ import { TeacherService } from '../../../core/teacher.service';
           </mat-card-content>
         </mat-card>
 
+        <mat-tab-group animationDuration="0ms">
+          <mat-tab label="Grupos">
         @if ((currentSection.groups ?? []).length === 0) {
           <mat-card class="state-card">
             <mat-icon>group_off</mat-icon>
-            <p>Esta sección aún no tiene grupos creados por los estudiantes.</p>
+            <p>Esta sección aún no tiene grupos.</p>
           </mat-card>
         } @else {
           <mat-accordion multi>
@@ -97,7 +107,7 @@ import { TeacherService } from '../../../core/teacher.service';
                     {{ group.name }}
                   </mat-panel-title>
                   <mat-panel-description>
-                    {{ group.members_count }}/{{ group.max_members }} integrantes ·
+                    {{ group.members_count }}/{{ group.max_members }} integrantes,
                     {{ group.status === 'open' ? 'Abierto' : 'Cerrado' }}
                   </mat-panel-description>
                 </mat-expansion-panel-header>
@@ -138,6 +148,23 @@ import { TeacherService } from '../../../core/teacher.service';
             }
           </mat-accordion>
         }
+          </mat-tab>
+          <mat-tab label="Inscritos">
+            <ng-template matTabContent>
+              <app-roster-tab [section]="currentSection" (changed)="refresh()" />
+            </ng-template>
+          </mat-tab>
+          <mat-tab label="Armar con IA">
+            <ng-template matTabContent>
+              <app-proposal-tab [section]="currentSection" (changed)="refresh()" />
+            </ng-template>
+          </mat-tab>
+          <mat-tab label="Coevaluación">
+            <ng-template matTabContent>
+              <app-coevaluation-tab [section]="currentSection" />
+            </ng-template>
+          </mat-tab>
+        </mat-tab-group>
       }
     </section>
   `,
@@ -333,6 +360,17 @@ export class TeacherSectionDetailComponent implements OnInit {
         this.errorMessage.set(extractApiError(error, 'No se pudo cargar la sección.'));
         this.loading.set(false);
       },
+    });
+  }
+
+  /** Recarga la sección sin el indicador de carga, para no reiniciar las pestañas. */
+  refresh(): void {
+    const current = this.section();
+    if (!current) {
+      return;
+    }
+    this.teacher.getSection(current.id).subscribe({
+      next: (response) => this.section.set(response.data),
     });
   }
 

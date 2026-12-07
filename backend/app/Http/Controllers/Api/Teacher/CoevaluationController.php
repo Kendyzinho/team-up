@@ -38,6 +38,7 @@ class CoevaluationController extends Controller
     {
         SectionRules::ensureTeaches($section, $request->user());
         $data = $request->validate(['days' => ['required', 'integer', 'between:1,30']]);
+        abort_unless($section->is_active, 409, 'Solo se puede abrir una coevaluación en una sección activa.');
 
         $open = $section->coevaluationRounds()->whereNull('closed_at')->where('closes_at', '>', now())->exists();
         abort_if($open, 409, 'Ya hay una coevaluación abierta en esta sección.');

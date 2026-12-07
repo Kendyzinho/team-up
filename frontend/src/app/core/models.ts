@@ -186,3 +186,68 @@ export interface Classmate {
   preferred_role: PreferredRole | null;
   past_projects: { group: string; subject: string | null; period: string | null }[];
 }
+
+export interface RosterStudent {
+  id: number;
+  name: string;
+  email: string;
+  group: { id: number; name: string } | null;
+  engagement: Engagement;
+  skills: string[];
+  preferred_role: PreferredRole | null;
+  goal: Goal | null;
+  availability: Availability;
+  bio: string | null;
+  progress_percent: number;
+}
+
+export interface ProposalMember {
+  id: number;
+  name: string;
+  skills: string[];
+  preferred_role: PreferredRole | null;
+  engagement: Engagement;
+}
+
+export interface Proposal {
+  id: number;
+  section_id: number;
+  group_size: number;
+  source: 'ai' | 'fallback';
+  status: 'draft' | 'confirmed' | 'discarded';
+  groups: { leader_id: number | null; reason: string; members: ProposalMember[] }[];
+}
+
+export interface CoevaluationRound {
+  id: number;
+  section_id: number;
+  closes_at: string;
+  closed_at: string | null;
+  is_open: boolean;
+  ai_reviewed_at: string | null;
+  evaluations_count: number;
+}
+
+export interface RoundEvaluation {
+  id: number;
+  group: string | null;
+  evaluator: { id: number; name: string };
+  evaluated: { id: number; name: string };
+  contribution: number;
+  deadlines: number;
+  communication: number;
+  score: number;
+  comment: string | null;
+  ai_flag: string | null;
+  annulled_at: string | null;
+  alerts: ('discrepancy' | 'ai_contradiction')[];
+}
+
+/** "Alto 4,6 (de 7)" o "Sin datos". */
+export function engagementText(e: Engagement): string {
+  if (e.level === 'none' || e.value === null) {
+    return 'Sin datos';
+  }
+  const value = e.value.toFixed(1).replace('.', ',');
+  return `${ENGAGEMENT_LABELS[e.level]} ${value} (de ${e.count})`;
+}

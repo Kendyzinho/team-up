@@ -44,7 +44,7 @@ export interface SectionFormResult {
           <mat-select formControlName="subject_id">
             @for (subject of data.subjects; track subject.id) {
               <mat-option [value]="subject.id">
-                {{ subject.code }} · {{ subject.name }}
+                {{ subject.code }} {{ subject.name }}
               </mat-option>
             }
           </mat-select>
