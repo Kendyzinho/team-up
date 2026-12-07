@@ -49,7 +49,8 @@ import { ProfileService } from '../../core/profile.service';
     `
       h1 {
         margin: 0 0 1rem;
-        font-size: 1.6rem;
+        font-size: 20px;
+        font-weight: 600;
       }
 
       .progress {

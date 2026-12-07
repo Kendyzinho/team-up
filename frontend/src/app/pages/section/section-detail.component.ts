@@ -232,7 +232,7 @@ export class SectionDetailComponent implements OnInit {
           width: '480px',
           maxWidth: '95vw',
           data: {
-            sectionName: `${current.subject?.code} · Sección ${current.code}`,
+            sectionName: `${current.subject?.code}, Sección ${current.code}`,
           },
         },
       )

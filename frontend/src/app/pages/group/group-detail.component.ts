@@ -1,13 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
-import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -31,422 +27,180 @@ import {
 
 @Component({
   selector: 'app-group-detail',
-  imports: [
-    DatePipe,
-    RouterLink,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatChipsModule,
-    MatDividerModule,
-    MatProgressBarModule,
-    MatProgressSpinnerModule,
-    MatTooltipModule,
-  ],
+  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatTooltipModule],
   template: `
-    <section class="page">
-      @if (loading()) {
-        <div class="state">
-          <mat-progress-spinner mode="indeterminate" diameter="46" />
-          <p>Cargando grupo...</p>
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    } @else if (errorMessage()) {
+      <p class="error">{{ errorMessage() }}</p>
+      <button mat-stroked-button type="button" (click)="load()">Reintentar</button>
+    } @else if (group(); as g) {
+      <a class="back" [routerLink]="backLink()"><mat-icon>arrow_back</mat-icon>Volver</a>
+
+      <div class="head">
+        <div>
+          <h1 class="page-title">{{ g.name }}</h1>
+          <p class="page-meta">{{ meta(g) }}</p>
         </div>
-      } @else if (errorMessage()) {
-        <mat-card class="state-card error">
-          <mat-icon>error_outline</mat-icon>
-          <p>{{ errorMessage() }}</p>
-          <button mat-stroked-button type="button" (click)="load()">Reintentar</button>
-        </mat-card>
-      } @else if (group(); as currentGroup) {
-        <a mat-button [routerLink]="backLink()" class="back-link">
-          <mat-icon>arrow_back</mat-icon>
-          Volver
-        </a>
+        <div class="actions">
+          @if (canApply()) {
+            <button mat-flat-button type="button" (click)="openApply()">Postular</button>
+          }
+          @if (isLeader()) {
+            <button mat-stroked-button type="button" (click)="openEdit()">Editar</button>
+            <button mat-stroked-button type="button" (click)="toggleStatus()">
+              {{ g.status === 'open' ? 'Cerrar grupo' : 'Reabrir grupo' }}
+            </button>
+            <button mat-stroked-button type="button" class="danger" (click)="deleteGroup()">Eliminar</button>
+          } @else if (isMember()) {
+            <button mat-stroked-button type="button" class="danger" (click)="leaveGroup()">Salir del grupo</button>
+          }
+        </div>
+      </div>
 
-        <mat-card class="header-card">
-          <mat-card-content>
-            <div class="header-main">
-              <div>
-                <p class="eyebrow">
-                  {{ currentGroup.section?.subject?.code }}
-                  · Sección {{ currentGroup.section?.code }}
-                  · {{ currentGroup.section?.period }}
-                </p>
-                <h1>{{ currentGroup.name }}</h1>
-                <mat-chip-set>
-                  <mat-chip [class.closed]="currentGroup.status === 'closed'">
-                    {{ currentGroup.status === 'open' ? 'Abierto' : 'Cerrado' }}
-                  </mat-chip>
-                  <mat-chip>
-                    Líder: {{ currentGroup.leader?.name ?? 'Sin asignar' }}
-                  </mat-chip>
-                </mat-chip-set>
-              </div>
+      @if (g.description) {
+        <p class="description">{{ g.description }}</p>
+      }
 
-              <div class="header-actions">
-                @if (canApply()) {
-                  <button mat-flat-button type="button" (click)="openApply()">
-                    <mat-icon>person_add</mat-icon>
-                    Postular
-                  </button>
-                }
-
-                @if (isLeader()) {
-                  <button mat-stroked-button type="button" (click)="openEdit()">
-                    <mat-icon>edit</mat-icon>
-                    Editar
-                  </button>
-                  <button mat-stroked-button type="button" (click)="toggleStatus()">
-                    <mat-icon>{{ currentGroup.status === 'open' ? 'lock' : 'lock_open' }}</mat-icon>
-                    {{ currentGroup.status === 'open' ? 'Cerrar grupo' : 'Reabrir grupo' }}
-                  </button>
-                  <button mat-stroked-button color="warn" type="button" (click)="deleteGroup()">
-                    <mat-icon>delete</mat-icon>
-                    Eliminar
-                  </button>
-                } @else if (isMember()) {
-                  <button mat-stroked-button color="warn" type="button" (click)="leaveGroup()">
-                    <mat-icon>logout</mat-icon>
-                    Salir del grupo
-                  </button>
-                }
-              </div>
-            </div>
-
-            @if (currentGroup.description) {
-              <p class="description">{{ currentGroup.description }}</p>
-            }
-
-            <div class="capacity-row">
-              <span>{{ currentGroup.members_count }} de {{ currentGroup.max_members }} integrantes</span>
-              <span class="slots">{{ currentGroup.available_slots }} cupo(s) disponible(s)</span>
-            </div>
-            <mat-progress-bar
-              mode="determinate"
-              [value]="(currentGroup.members_count / currentGroup.max_members) * 100"
-            />
-
-            <div class="meta">
-              <span>
-                <mat-icon>person</mat-icon>
-                {{ currentGroup.section?.teacher?.name ?? 'Docente por asignar' }}
-              </span>
-              @if (currentGroup.section?.schedule) {
-                <span>
-                  <mat-icon>schedule</mat-icon>
-                  {{ currentGroup.section?.schedule }}
-                </span>
-              }
-            </div>
-          </mat-card-content>
-        </mat-card>
-
-        <mat-card>
-          <mat-card-header>
-            <mat-card-title>Integrantes</mat-card-title>
-            <mat-card-subtitle>Equipo actual del grupo</mat-card-subtitle>
-          </mat-card-header>
-          <mat-card-content>
-            <div class="member-list">
-              @for (member of currentGroup.members ?? []; track member.id) {
-                <div class="member-row">
-                  <div class="avatar">{{ initials(member.user?.name) }}</div>
-                  <div class="member-info">
-                    <p class="member-name">
-                      {{ member.user?.name }}
-                      @if (member.role === 'leader') {
-                        <mat-chip class="leader-chip">Líder</mat-chip>
-                      }
-                    </p>
-                    <p class="member-email">{{ member.user?.email }}</p>
-                    <p class="member-date">
-                      Se unió el {{ member.joined_at | date: 'dd/MM/yyyy' }}
-                    </p>
-                  </div>
+      <h2>Integrantes<span class="count">{{ g.members_count }} de {{ g.max_members }}</span><span class="label">{{ g.status === 'open' ? 'Abierto' : 'Cerrado' }}</span></h2>
+      <div class="box">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Correo</th>
+              <th>Rol</th>
+              <th>Desde</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (member of g.members ?? []; track member.id) {
+              <tr>
+                <td>{{ member.user?.name }}</td>
+                <td class="muted">{{ member.user?.email }}</td>
+                <td>{{ member.role === 'leader' ? 'Líder' : 'Integrante' }}</td>
+                <td class="muted">{{ member.joined_at | date: 'dd-MM-yyyy' }}</td>
+                <td class="right">
                   @if (isLeader() && member.role !== 'leader' && member.user) {
-                    <button
-                      mat-icon-button
-                      color="warn"
-                      type="button"
-                      matTooltip="Eliminar del grupo"
-                      (click)="removeMember(member)"
-                    >
+                    <button mat-icon-button type="button" matTooltip="Sacar del grupo" aria-label="Sacar del grupo" (click)="removeMember(member)">
                       <mat-icon>person_remove</mat-icon>
                     </button>
                   }
-                </div>
-                <mat-divider />
-              }
-            </div>
-          </mat-card-content>
-        </mat-card>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
 
-        @if (canSeeApplications()) {
-          <mat-card>
-            <mat-card-header>
-              <mat-card-title>Postulaciones pendientes</mat-card-title>
-              <mat-card-subtitle>
-                Revisa y responde las solicitudes para unirse al grupo
-              </mat-card-subtitle>
-            </mat-card-header>
-            <mat-card-content>
-              @if (applications().length === 0) {
-                <p class="empty">No hay postulaciones pendientes.</p>
-              } @else {
+      @if (canSeeApplications()) {
+        <h2 id="postulaciones">Postulaciones pendientes<span class="count">{{ applications().length }}</span></h2>
+        @if (applications().length === 0) {
+          <p class="muted">No hay postulaciones pendientes.</p>
+        } @else {
+          <div class="box">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Estudiante</th>
+                  <th>Mensaje</th>
+                  <th>Fecha</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
                 @for (application of applications(); track application.id) {
-                  <div class="application-row">
-                    <div class="avatar small">{{ initials(application.user?.name) }}</div>
-                    <div class="application-info">
-                      <p class="member-name">{{ application.user?.name }}</p>
-                      <p class="member-email">{{ application.user?.email }}</p>
-                      @if (application.message) {
-                        <p class="application-message">"{{ application.message }}"</p>
-                      }
-                      <p class="member-date">
-                        Postuló el {{ application.created_at | date: 'dd/MM/yyyy HH:mm' }}
-                      </p>
-                    </div>
-                    <div class="application-actions">
-                      <button
-                        mat-flat-button
-                        type="button"
-                        [disabled]="currentGroup.is_full"
-                        (click)="decide(application, 'accepted')"
-                      >
-                        Aceptar
-                      </button>
-                      <button
-                        mat-stroked-button
-                        color="warn"
-                        type="button"
-                        (click)="decide(application, 'rejected')"
-                      >
-                        Rechazar
-                      </button>
-                    </div>
-                  </div>
-                  <mat-divider />
+                  <tr>
+                    <td>
+                      {{ application.user?.name }}
+                      <div class="muted small">{{ application.user?.email }}</div>
+                    </td>
+                    <td class="muted message">{{ application.message }}</td>
+                    <td class="muted nowrap">{{ application.created_at | date: 'dd-MM-yyyy' }}</td>
+                    <td class="right nowrap">
+                      <button mat-flat-button type="button" [disabled]="g.is_full" (click)="decide(application, 'accepted')">Aceptar</button>
+                      <button mat-stroked-button type="button" (click)="decide(application, 'rejected')">Rechazar</button>
+                    </td>
+                  </tr>
                 }
-              }
-            </mat-card-content>
-          </mat-card>
+              </tbody>
+            </table>
+          </div>
         }
       }
-    </section>
+    }
   `,
   styles: [
     `
-      .page {
-        display: flex;
-        flex-direction: column;
-        gap: 1.25rem;
-      }
-
-      .back-link {
-        align-self: flex-start;
-      }
-
-      .state {
-        display: flex;
-        flex-direction: column;
+      .back {
+        display: inline-flex;
         align-items: center;
-        gap: 0.75rem;
-        padding: 3rem 0;
-        color: var(--mat-sys-on-surface-variant);
+        gap: 4px;
+        margin-bottom: 12px;
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 13px;
       }
 
-      .state-card {
+      .back mat-icon {
+        width: 18px;
+        height: 18px;
+        font-size: 18px;
+      }
+
+      .head {
         display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 1.25rem;
-      }
-
-      .state-card p {
-        margin: 0;
-        flex: 1;
-      }
-
-      .state-card.error mat-icon {
-        color: var(--mat-sys-error);
-      }
-
-      .header-card {
-        border-left: 6px solid var(--mat-sys-primary);
-      }
-
-      .header-main {
-        display: flex;
-        justify-content: space-between;
-        gap: 1rem;
         align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
       }
 
-      .eyebrow {
-        margin: 0 0 0.15rem;
-        font-size: 0.75rem;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--mat-sys-primary);
-        font-weight: 600;
-      }
-
-      .header-card h1 {
-        margin: 0 0 0.5rem;
-        font-size: 1.6rem;
-      }
-
-      .header-actions {
+      .actions {
         display: flex;
+        gap: 8px;
         flex-wrap: wrap;
-        gap: 0.5rem;
-        justify-content: flex-end;
       }
 
-      .header-actions mat-icon,
-      .header-actions button mat-icon {
-        margin-right: 0.25rem;
+      .danger {
+        color: var(--low) !important;
       }
 
       .description {
-        margin: 1rem 0;
-        color: var(--mat-sys-on-surface-variant);
-        line-height: 1.5;
+        margin: 0 0 16px;
       }
 
-      .capacity-row {
-        display: flex;
-        justify-content: space-between;
-        gap: 1rem;
-        font-size: 0.85rem;
-        margin-bottom: 0.35rem;
-        color: var(--mat-sys-on-surface-variant);
-      }
-
-      .slots {
-        font-weight: 600;
-        color: var(--mat-sys-primary);
-      }
-
-      .meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 1rem;
-        margin-top: 1rem;
-        color: var(--mat-sys-on-surface-variant);
-        font-size: 0.88rem;
-      }
-
-      .meta span {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-      }
-
-      .meta mat-icon {
-        font-size: 18px;
-        width: 18px;
-        height: 18px;
-      }
-
-      .member-list {
-        display: flex;
-        flex-direction: column;
-      }
-
-      .member-row,
-      .application-row {
+      h2 {
         display: flex;
         align-items: center;
-        gap: 0.85rem;
-        padding: 0.85rem 0;
-      }
-
-      .avatar {
-        display: grid;
-        place-items: center;
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        background: var(--mat-sys-primary-container);
-        color: var(--mat-sys-on-primary-container);
-        font-weight: 700;
-        font-size: 0.9rem;
-        flex-shrink: 0;
-      }
-
-      .avatar.small {
-        width: 38px;
-        height: 38px;
-        font-size: 0.8rem;
-      }
-
-      .member-info,
-      .application-info {
-        flex: 1;
-        min-width: 0;
-      }
-
-      .member-name {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin: 0;
+        gap: 8px;
+        margin: 20px 0 10px;
+        font-size: 15px;
         font-weight: 600;
       }
 
-      .leader-chip {
-        font-size: 0.68rem;
-        min-height: 22px;
-        background: var(--mat-sys-tertiary-container);
-        color: var(--mat-sys-on-tertiary-container);
+      h2 .count {
+        margin-left: 0;
       }
 
-      .member-email {
-        margin: 0.1rem 0;
-        font-size: 0.82rem;
-        color: var(--mat-sys-on-surface-variant);
-        overflow: hidden;
-        text-overflow: ellipsis;
+      .message {
+        max-width: 320px;
       }
 
-      .member-date {
-        margin: 0;
-        font-size: 0.75rem;
-        color: var(--mat-sys-on-surface-variant);
+      .nowrap {
+        white-space: nowrap;
       }
 
-      .application-message {
-        margin: 0.35rem 0;
-        font-style: italic;
-        color: var(--mat-sys-on-surface-variant);
-        font-size: 0.85rem;
+      .right {
+        text-align: right;
       }
 
-      .application-actions {
-        display: flex;
-        gap: 0.5rem;
-        flex-wrap: wrap;
-        justify-content: flex-end;
+      .right button + button {
+        margin-left: 6px;
       }
 
-      .empty {
-        margin: 0.5rem 0;
-        color: var(--mat-sys-on-surface-variant);
-      }
-
-      @media (max-width: 700px) {
-        .header-main {
-          flex-direction: column;
-        }
-
-        .header-actions {
-          justify-content: flex-start;
-        }
-
-        .application-row {
-          flex-direction: column;
-          align-items: flex-start;
-        }
+      .error {
+        color: var(--low);
       }
     `,
   ],
@@ -542,6 +296,18 @@ export class GroupDetailComponent implements OnInit {
     });
   }
 
+  meta(g: Group): string {
+    const section = g.section;
+    const parts = [
+      section?.subject?.name,
+      section?.subject?.code,
+      section ? `sección ${section.code}` : null,
+      section?.period,
+      g.leader ? `líder ${g.leader.name}` : null,
+    ];
+    return parts.filter((p) => !!p).join(', ');
+  }
+
   initials(name: string | undefined): string {
     if (!name) {
       return '?';
@@ -603,7 +369,7 @@ export class GroupDetailComponent implements OnInit {
         width: '480px',
         maxWidth: '95vw',
         data: {
-          sectionName: `${current.section?.subject?.code ?? ''} · Sección ${
+          sectionName: `${current.section?.subject?.code ?? ''}, Sección ${
             current.section?.code ?? ''
           }`,
           group: current,

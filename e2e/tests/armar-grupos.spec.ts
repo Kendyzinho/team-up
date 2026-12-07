@@ -4,7 +4,7 @@ import { login } from './helpers';
 test('el docente arma los grupos con IA, mueve un alumno y confirma', async ({ page }) => {
   await login(page, 'juan.perez@uta.cl');
   await page.goto('/app/teacher/sections');
-  await page.locator('mat-card').filter({ hasText: 'Ingeniería de Software II' }).getByRole('link', { name: 'Ver grupos' }).click();
+  await page.locator('tr').filter({ hasText: 'Ingeniería de Software II' }).getByRole('link', { name: 'Ver grupos' }).click();
 
   await page.getByRole('tab', { name: 'Armar con IA' }).click();
   await page.getByRole('button', { name: /Armar grupos con IA/ }).click();
@@ -24,5 +24,5 @@ test('el docente arma los grupos con IA, mueve un alumno y confirma', async ({ p
 
   await page.getByRole('tab', { name: 'Inscritos' }).click();
   await expect(page.getByText('30 inscritos')).toBeVisible();
-  await expect(page.getByText(', 0 sin grupo')).toBeVisible();
+  await expect(page.getByText('0 sin grupo', { exact: true })).toBeVisible();
 });

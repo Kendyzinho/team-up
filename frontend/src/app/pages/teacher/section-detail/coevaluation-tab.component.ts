@@ -132,6 +132,10 @@ import { TeacherService } from '../../../core/teacher.service';
         margin-bottom: 12px;
       }
 
+      .toolbar {
+        margin-top: 8px;
+      }
+
       .days {
         width: 140px;
       }

@@ -199,7 +199,8 @@ function emptyEntry(type: CvEntryType): CvEntry {
 
       h1 {
         margin: 0;
-        font-size: 1.6rem;
+        font-size: 20px;
+        font-weight: 600;
       }
 
       h2 {

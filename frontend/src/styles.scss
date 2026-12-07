@@ -284,3 +284,42 @@ table.data .mat-mdc-icon-button.mat-mdc-button-base {
 .mat-button-toggle-group-appearance-standard {
   border-color: var(--border) !important;
 }
+
+// Encabezado de página heredado de las pantallas antiguas.
+.page-header h1 {
+  margin: 0;
+  font-size: 20px !important;
+  font-weight: 600;
+}
+
+// Tablas de Material con el mismo aspecto que table.data.
+.mat-mdc-table {
+  --mat-table-header-headline-color: var(--muted);
+  --mat-table-header-headline-size: 12px;
+  --mat-table-header-headline-weight: 600;
+  --mat-table-header-container-height: 36px;
+  --mat-table-row-item-container-height: 44px;
+  --mat-table-row-item-outline-color: var(--border-soft);
+  --mat-table-background-color: #fff;
+}
+
+.mat-mdc-header-row {
+  background: var(--canvas);
+}
+
+.mat-mdc-table .mat-mdc-icon-button.mat-mdc-button-base {
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+}
+
+.table-card,
+.mat-mdc-card.table-card {
+  overflow: hidden;
+  padding: 0;
+}
+
+.mat-mdc-card.table-card {
+  border: 1px solid var(--border) !important;
+  border-radius: 6px;
+}

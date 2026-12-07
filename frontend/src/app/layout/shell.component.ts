@@ -321,7 +321,7 @@ export class ShellComponent {
   readonly section = computed(() => {
     const url = this.url().split('?')[0];
     const match = this.menuItems()
-      .filter((item) => url === item.route || url.startsWith(item.route + '/'))
+      .filter((item) => url === item.route || (item.route !== '/app' && url.startsWith(item.route + '/')))
       .sort((a, b) => b.route.length - a.route.length)[0];
     if (match) {
       return match.label;
