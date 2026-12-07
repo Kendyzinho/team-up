@@ -3,12 +3,15 @@
 namespace App\Services\Grouping;
 
 /**
- * Reparto sin IA: ordena por compromiso y reparte en serpentina
- * (1, 2, 3, 3, 2, 1...) para que cada grupo reciba alumnos de cada nivel.
+ * Reparto sin IA. Reparte primero a los de compromiso alto, después a los de
+ * compromiso bajo y al final al resto, siempre al grupo que tiene menos de ese
+ * nivel (y, si empatan, al más chico). Así cada grupo recibe la misma cantidad
+ * de cada nivel, con diferencia de uno como máximo.
  */
 class FallbackGrouper
 {
-    private const ORDER = ['high' => 0, 'medium' => 1, 'none' => 1, 'low' => 2];
+    /** Orden en que se reparten los niveles; "none" (sin datos) cuenta como medio. */
+    private const ORDER = ['high', 'low', 'medium'];
 
     /**
      * @param  list<array{code: string, level: string, preferred_role: ?string}>  $students
@@ -16,32 +19,76 @@ class FallbackGrouper
      */
     public function group(array $students, int $size): array
     {
-        usort($students, fn ($a, $b) => (self::ORDER[$a['level']] ?? 1) <=> (self::ORDER[$b['level']] ?? 1));
-
-        $k = max(1, (int) ceil(count($students) / $size));
-        $buckets = array_fill(0, $k, []);
-
-        foreach ($students as $i => $student) {
-            $round = intdiv($i, $k);
-            $position = $i % $k;
-            $buckets[$round % 2 === 0 ? $position : $k - 1 - $position][] = $student;
-        }
-
         return ['groups' => array_map(fn (array $members) => [
             'members' => array_column($members, 'code'),
             'leader' => $this->leader($members),
             'reason' => 'Reparto automático equilibrado por compromiso (sin IA).',
-        ], $buckets)];
+        ], $this->place($students, $size, self::ORDER))];
     }
 
+    /**
+     * Solo los puestos fijos: dónde va cada estudiante de compromiso alto y
+     * bajo. Son los mismos que usa el reparto completo.
+     *
+     * @return list<list<string>> Códigos por grupo.
+     */
+    public function anchors(array $students, int $size): array
+    {
+        $buckets = $this->place($students, $size, ['high', 'low']);
+
+        return array_map(fn (array $members) => array_column($members, 'code'), $buckets);
+    }
+
+    /** @return list<list<array>> */
+    private function place(array $students, int $size, array $order): array
+    {
+        $n = count($students);
+        $k = max(1, (int) ceil($n / $size));
+        $max = (int) ceil($n / $k);
+
+        $buckets = array_fill(0, $k, []);
+        $perLevel = array_fill(0, $k, ['high' => 0, 'low' => 0, 'medium' => 0]);
+
+        foreach ($order as $level) {
+            foreach ($students as $student) {
+                if ($this->level($student) !== $level) {
+                    continue;
+                }
+                $target = null;
+                foreach (array_keys($buckets) as $i) {
+                    if (count($buckets[$i]) >= $max) {
+                        continue;
+                    }
+                    if ($target === null
+                        || $perLevel[$i][$level] < $perLevel[$target][$level]
+                        || ($perLevel[$i][$level] === $perLevel[$target][$level] && count($buckets[$i]) < count($buckets[$target]))) {
+                        $target = $i;
+                    }
+                }
+                $buckets[$target][] = $student;
+                $perLevel[$target][$level]++;
+            }
+        }
+
+        return $buckets;
+    }
+
+    private function level(array $student): string
+    {
+        return in_array($student['level'], ['high', 'low'], true) ? $student['level'] : 'medium';
+    }
+
+    /** Prefiere a quien elige el rol de líder sin ser de compromiso bajo; si no, al primero que no sea bajo. */
     private function leader(array $members): string
     {
-        foreach ($members as $member) {
+        $candidates = array_values(array_filter($members, fn ($m) => $m['level'] !== 'low')) ?: $members;
+
+        foreach ($candidates as $member) {
             if (($member['preferred_role'] ?? null) === 'lead') {
                 return $member['code'];
             }
         }
 
-        return $members[0]['code'];
+        return $candidates[0]['code'];
     }
 }

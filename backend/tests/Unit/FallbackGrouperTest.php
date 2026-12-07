@@ -46,11 +46,55 @@ class FallbackGrouperTest extends TestCase
         }
     }
 
-    public function test_prefiere_lider_con_rol_de_liderazgo(): void
+    public function test_prefiere_lider_con_rol_de_liderazgo_que_no_sea_de_compromiso_bajo(): void
     {
-        $students = $this->students(4);
+        $students = [
+            ['code' => 'A1', 'level' => 'medium', 'preferred_role' => 'dev'],
+            ['code' => 'A2', 'level' => 'low', 'preferred_role' => 'lead'],
+            ['code' => 'A3', 'level' => 'high', 'preferred_role' => 'lead'],
+            ['code' => 'A4', 'level' => 'none', 'preferred_role' => 'dev'],
+        ];
+
         $proposal = (new FallbackGrouper)->group($students, 4);
 
-        $this->assertSame('A4', $proposal['groups'][0]['leader']);
+        $this->assertSame('A3', $proposal['groups'][0]['leader']);
+    }
+
+    public function test_el_respaldo_siempre_cumple_el_equilibrio(): void
+    {
+        mt_srand(7);
+        $levels = ['high', 'medium', 'low', 'none'];
+        for ($run = 0; $run < 300; $run++) {
+            $n = mt_rand(2, 40);
+            $size = mt_rand(2, 8);
+            $students = array_map(fn ($i) => [
+                'code' => 'A'.$i,
+                'level' => $levels[mt_rand(0, 3)],
+                'preferred_role' => mt_rand(0, 4) === 0 ? 'lead' : 'dev',
+            ], range(1, $n));
+
+            $proposal = (new FallbackGrouper)->group($students, $size);
+            $errors = (new ProposalValidator)->validate($proposal, array_column($students, 'code'), $size, array_column($students, 'level', 'code'));
+
+            $this->assertSame([], $errors, "n={$n} size={$size}");
+        }
+    }
+
+    public function test_los_fijos_son_solo_altos_y_bajos_y_coinciden_con_el_reparto_completo(): void
+    {
+        $students = $this->students(23, 6);
+        $grouper = new FallbackGrouper;
+
+        $anchors = $grouper->anchors($students, 5);
+        $full = $grouper->group($students, 5);
+        $levels = array_column($students, 'level', 'code');
+
+        $this->assertCount(5, $anchors);
+        foreach ($anchors as $i => $codes) {
+            foreach ($codes as $code) {
+                $this->assertContains($levels[$code], ['high', 'low']);
+                $this->assertContains($code, $full['groups'][$i]['members']);
+            }
+        }
     }
 }

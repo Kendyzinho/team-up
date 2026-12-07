@@ -3,6 +3,7 @@
 namespace App\Services\Ai;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -18,7 +19,9 @@ class GeminiClient implements AiClient
     public function generateJson(string $prompt, array $schema): array
     {
         try {
+            // Ante un 429 (límite por minuto) espera 2 s y reintenta una vez.
             $response = Http::timeout(45)
+                ->retry(2, 2000, fn ($e) => $e instanceof RequestException && $e->response->status() === 429, throw: false)
                 ->withHeaders(['x-goog-api-key' => $this->key])
                 ->post(sprintf(self::URL, $this->model), [
                     'contents' => [['parts' => [['text' => $prompt]]]],

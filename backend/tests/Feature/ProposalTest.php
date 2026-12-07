@@ -131,4 +131,50 @@ class ProposalTest extends TestCase
         $this->actingAs($this->students[0])->getJson("/api/teacher/sections/{$this->section->id}/roster")
             ->assertForbidden();
     }
+
+    public function test_si_la_ia_no_equilibra_el_compromiso_usa_el_respaldo(): void
+    {
+        // A1..A4 con compromiso bajo, A5..A7 sin datos. La IA junta a los cuatro bajos.
+        $low = $this->students->take(4);
+        foreach ($low as $student) {
+            $round = \App\Models\CoevaluationRound::create(['section_id' => $this->section->id, 'closes_at' => now()]);
+            $group = \App\Models\Group::factory()->create();
+            \App\Models\PeerEvaluation::create([
+                'round_id' => $round->id, 'group_id' => $group->id,
+                'evaluator_id' => User::factory()->student()->create()->id, 'evaluated_id' => $student->id,
+                'contribution' => 1, 'deadlines' => 1, 'communication' => 1, 'comment' => 'No aportó al trabajo.',
+            ]);
+        }
+        $this->app->instance(AiClient::class, new class implements AiClient
+        {
+            public array $prompts = [];
+
+            public function generateJson(string $prompt, array $schema): array
+            {
+                $this->prompts[] = $prompt;
+
+                return ['groups' => [
+                    ['members' => ['A1', 'A2', 'A3'], 'leader' => 'A1', 'reason' => 'x'],
+                    ['members' => ['A4', 'A5'], 'leader' => 'A5', 'reason' => 'x'],
+                    ['members' => ['A6', 'A7'], 'leader' => 'A6', 'reason' => 'x'],
+                ]];
+            }
+        });
+
+        $this->propose()->assertCreated()->assertJsonPath('data.source', 'fallback');
+
+        $prompts = app(AiClient::class)->prompts;
+        $this->assertStringContainsString('"fixed"', $prompts[0]);
+        $this->assertStringContainsString('corrígelos', $prompts[1]);
+    }
+
+    public function test_la_ia_respeta_los_fijos_y_ubica_al_resto(): void
+    {
+        $fake = new FakeAiClient;
+        $this->app->instance(AiClient::class, $fake);
+
+        $this->propose()->assertCreated()->assertJsonPath('data.source', 'ai');
+
+        $this->assertStringContainsString('"free"', $fake->prompts[0]);
+    }
 }

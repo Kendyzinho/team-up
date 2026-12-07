@@ -41,6 +41,16 @@ class GeminiClientTest extends TestCase
         $this->client()->generateJson('hola', self::SCHEMA);
     }
 
+    public function test_ante_un_429_espera_y_reintenta_una_vez(): void
+    {
+        Http::fake(['*' => Http::sequence()
+            ->push(['error' => ['code' => 429]], 429)
+            ->push(['candidates' => [['content' => ['parts' => [['text' => '{"ok": true}']]]]]])]);
+
+        $this->assertSame(['ok' => true], $this->client()->generateJson('hola', self::SCHEMA));
+        Http::assertSentCount(2);
+    }
+
     public function test_texto_que_no_es_json_lanza_ai_unavailable(): void
     {
         Http::fake(['*' => Http::response([
