@@ -164,7 +164,17 @@ class ProposalTest extends TestCase
         $this->propose()->assertCreated()->assertJsonPath('data.source', 'fallback');
 
         $prompts = app(AiClient::class)->prompts;
-        $this->assertStringContainsString('como máximo 2 "low"', $prompts[0]);
-        $this->assertStringContainsString('compromiso bajo', $prompts[1]);
+        $this->assertStringContainsString('"fixed"', $prompts[0]);
+        $this->assertStringContainsString('corrígelos', $prompts[1]);
+    }
+
+    public function test_la_ia_respeta_los_fijos_y_ubica_al_resto(): void
+    {
+        $fake = new FakeAiClient;
+        $this->app->instance(AiClient::class, $fake);
+
+        $this->propose()->assertCreated()->assertJsonPath('data.source', 'ai');
+
+        $this->assertStringContainsString('"free"', $fake->prompts[0]);
     }
 }

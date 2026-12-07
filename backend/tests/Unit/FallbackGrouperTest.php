@@ -79,4 +79,22 @@ class FallbackGrouperTest extends TestCase
             $this->assertSame([], $errors, "n={$n} size={$size}");
         }
     }
+
+    public function test_los_fijos_son_solo_altos_y_bajos_y_coinciden_con_el_reparto_completo(): void
+    {
+        $students = $this->students(23, 6);
+        $grouper = new FallbackGrouper;
+
+        $anchors = $grouper->anchors($students, 5);
+        $full = $grouper->group($students, 5);
+        $levels = array_column($students, 'level', 'code');
+
+        $this->assertCount(5, $anchors);
+        foreach ($anchors as $i => $codes) {
+            foreach ($codes as $code) {
+                $this->assertContains($levels[$code], ['high', 'low']);
+                $this->assertContains($code, $full['groups'][$i]['members']);
+            }
+        }
+    }
 }

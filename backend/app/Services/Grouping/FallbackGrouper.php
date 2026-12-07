@@ -19,6 +19,29 @@ class FallbackGrouper
      */
     public function group(array $students, int $size): array
     {
+        return ['groups' => array_map(fn (array $members) => [
+            'members' => array_column($members, 'code'),
+            'leader' => $this->leader($members),
+            'reason' => 'Reparto automático equilibrado por compromiso (sin IA).',
+        ], $this->place($students, $size, self::ORDER))];
+    }
+
+    /**
+     * Solo los puestos fijos: dónde va cada estudiante de compromiso alto y
+     * bajo. Son los mismos que usa el reparto completo.
+     *
+     * @return list<list<string>> Códigos por grupo.
+     */
+    public function anchors(array $students, int $size): array
+    {
+        $buckets = $this->place($students, $size, ['high', 'low']);
+
+        return array_map(fn (array $members) => array_column($members, 'code'), $buckets);
+    }
+
+    /** @return list<list<array>> */
+    private function place(array $students, int $size, array $order): array
+    {
         $n = count($students);
         $k = max(1, (int) ceil($n / $size));
         $max = (int) ceil($n / $k);
@@ -26,7 +49,7 @@ class FallbackGrouper
         $buckets = array_fill(0, $k, []);
         $perLevel = array_fill(0, $k, ['high' => 0, 'low' => 0, 'medium' => 0]);
 
-        foreach (self::ORDER as $level) {
+        foreach ($order as $level) {
             foreach ($students as $student) {
                 if ($this->level($student) !== $level) {
                     continue;
@@ -47,11 +70,7 @@ class FallbackGrouper
             }
         }
 
-        return ['groups' => array_map(fn (array $members) => [
-            'members' => array_column($members, 'code'),
-            'leader' => $this->leader($members),
-            'reason' => 'Reparto automático equilibrado por compromiso (sin IA).',
-        ], $buckets)];
+        return $buckets;
     }
 
     private function level(array $student): string

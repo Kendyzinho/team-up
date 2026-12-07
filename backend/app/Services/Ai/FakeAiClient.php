@@ -24,25 +24,27 @@ class FakeAiClient implements AiClient
         };
     }
 
-    /** Reparte los códigos A1..An en orden, en grupos del tamaño pedido. */
+    /** Completa el plan del prompt: deja los fijos y reparte los libres hasta cada tamaño. */
     private function groups(string $prompt): array
     {
-        preg_match_all('/"code":\s*"(A\d+)"/', $prompt, $codes);
-        preg_match('/TAMAÑO:\s*(\d+)/', $prompt, $size);
-        $codes = $codes[1];
-        $size = (int) ($size[1] ?? 5);
-        $k = max(1, (int) ceil(count($codes) / $size));
-
-        $groups = array_fill(0, $k, []);
-        foreach ($codes as $i => $code) {
-            $groups[$i % $k][] = $code;
+        if (! preg_match('/\{"groups":\[.*?\],"free":\[.*?\]\}/s', $prompt, $match)) {
+            return ['groups' => []];
+        }
+        $plan = json_decode($match[0], true);
+        $free = $plan['free'];
+        $profiles = json_decode(substr($prompt, (int) strrpos($prompt, "Estudiantes:\n") + 13), true) ?? [];
+        $levels = array_column($profiles, 'engagement', 'code');
+        $groups = [];
+        foreach ($plan['groups'] as $g) {
+            $members = $g['fixed'];
+            while (count($members) < $g['size'] && $free !== []) {
+                $members[] = array_shift($free);
+            }
+            $notLow = array_values(array_filter($members, fn ($c) => ($levels[$c] ?? 'none') !== 'low'));
+            $groups[] = ['members' => $members, 'leader' => $notLow[0] ?? $members[0], 'reason' => 'Grupo equilibrado de prueba.'];
         }
 
-        return ['groups' => array_map(fn (array $members) => [
-            'members' => $members,
-            'leader' => $members[0],
-            'reason' => 'Grupo equilibrado de prueba.',
-        ], $groups)];
+        return ['groups' => $groups];
     }
 
     /** Marca los comentarios positivos que vienen con nota baja. */

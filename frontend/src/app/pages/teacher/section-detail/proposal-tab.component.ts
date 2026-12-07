@@ -57,7 +57,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
           @if (p.source === 'ai') {
             Propuesta de la IA. Revisa, mueve alumnos si hace falta y confirma.
           } @else {
-            La IA no estuvo disponible: esta es una propuesta automática equilibrada por compromiso.
+            La IA no respondió a tiempo o no cumplió las reglas: esta es una propuesta automática equilibrada por compromiso.
           }
         </p>
 
