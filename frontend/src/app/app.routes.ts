@@ -82,6 +82,11 @@ export const routes: Routes = [
         canActivate: [roleGuard('student')],
       },
       {
+        path: 'cv',
+        loadComponent: () => import('./pages/cv/cv.component').then((m) => m.CvComponent),
+        canActivate: [roleGuard('student')],
+      },
+      {
         path: 'admin/subjects',
         loadComponent: () =>
           import('./pages/admin/subjects/admin-subjects.component').then(

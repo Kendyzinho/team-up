@@ -261,3 +261,29 @@ export interface MyRound {
   pending: { id: number; name: string }[];
   done: { id: number; name: string }[];
 }
+
+export type CvEntryType = 'experience' | 'course' | 'project';
+
+export interface CvEntry {
+  id?: number;
+  type: CvEntryType;
+  title: string;
+  organization: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  description: string | null;
+  url: string | null;
+}
+
+export interface Cv {
+  name: string;
+  email: string;
+  career: string | null;
+  progress: { approved_credits: number; total_credits: number; percent: number };
+  summary: string | null;
+  skills: string[];
+  links: { github_url: string | null; linkedin_url: string | null; portfolio_url: string | null };
+  projects: { group: string; description: string | null; subject: string | null; period: string | null; role: 'leader' | 'member' }[];
+  education: { area: string; subjects: string[] }[];
+  entries: Record<CvEntryType, CvEntry[]>;
+}
