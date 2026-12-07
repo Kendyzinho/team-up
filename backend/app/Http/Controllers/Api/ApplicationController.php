@@ -10,6 +10,7 @@ use App\Models\Group;
 use App\Models\GroupMember;
 use App\Notifications\ApplicationReceived;
 use App\Notifications\ApplicationStatusChanged;
+use App\Services\SectionRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -23,6 +24,8 @@ class ApplicationController extends Controller
     {
         $user = $request->user();
         $group->loadCount('members');
+
+        SectionRules::ensureCanSelfOrganize($group->section, $user, 'group');
 
         if ($group->status !== 'open' || $group->members_count >= $group->max_members) {
             throw ValidationException::withMessages([

@@ -9,6 +9,7 @@ use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Section;
 use App\Models\User;
+use App\Services\SectionRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -63,6 +64,8 @@ class GroupController extends Controller
                 'section_id' => ['La sección seleccionada no está habilitada.'],
             ]);
         }
+
+        SectionRules::ensureCanSelfOrganize($section, $user, 'section_id');
 
         $alreadyInSection = GroupMember::query()
             ->where('user_id', $user->id)
