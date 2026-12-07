@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Section extends Model
@@ -19,6 +20,7 @@ class Section extends Model
         'schedule',
         'room',
         'is_active',
+        'group_mode',
     ];
 
     protected function casts(): array
@@ -41,5 +43,20 @@ class Section extends Model
     public function groups(): HasMany
     {
         return $this->hasMany(Group::class);
+    }
+
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'section_student')->withTimestamps();
+    }
+
+    public function coevaluationRounds(): HasMany
+    {
+        return $this->hasMany(CoevaluationRound::class);
+    }
+
+    public function isAssigned(): bool
+    {
+        return $this->group_mode === 'assigned';
     }
 }

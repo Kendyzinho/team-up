@@ -15,6 +15,8 @@ class Subject extends Model
         'name',
         'description',
         'credits',
+        'semester',
+        'area',
         'is_active',
     ];
 
@@ -22,6 +24,8 @@ class Subject extends Model
     {
         return [
             'is_active' => 'boolean',
+            'credits' => 'integer',
+            'semester' => 'integer',
         ];
     }
 

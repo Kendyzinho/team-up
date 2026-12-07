@@ -6,6 +6,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -99,5 +100,37 @@ class User extends Authenticatable
     public function taughtSections(): HasMany
     {
         return $this->hasMany(Section::class, 'teacher_id');
+    }
+
+    public function enrolledSections(): BelongsToMany
+    {
+        return $this->belongsToMany(Section::class, 'section_student')->withTimestamps();
+    }
+
+    public function approvedSubjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Subject::class, 'approved_subjects')
+            ->withPivot('period')
+            ->withTimestamps();
+    }
+
+    public function profile(): HasOne
+    {
+        return $this->hasOne(StudentProfile::class);
+    }
+
+    public function skills(): BelongsToMany
+    {
+        return $this->belongsToMany(Skill::class);
+    }
+
+    public function cvEntries(): HasMany
+    {
+        return $this->hasMany(CvEntry::class);
+    }
+
+    public function evaluationsReceived(): HasMany
+    {
+        return $this->hasMany(PeerEvaluation::class, 'evaluated_id');
     }
 }
