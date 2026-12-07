@@ -5,8 +5,10 @@ use App\Http\Controllers\Api\Admin\SubjectController as AdminSubjectController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CurriculumController;
 use App\Http\Controllers\Api\GroupController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SectionController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\Teacher\SectionController as TeacherSectionController;
@@ -39,6 +41,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/groups/{group}/applications', [ApplicationController::class, 'index']);
     Route::patch('/applications/{application}', [ApplicationController::class, 'update']);
     Route::delete('/applications/{application}', [ApplicationController::class, 'cancel']);
+
+    Route::get('/skills', [ProfileController::class, 'skills']);
+
+    Route::middleware('role:student')->prefix('my')->group(function () {
+        Route::get('/curriculum', [CurriculumController::class, 'show']);
+        Route::get('/profile', [ProfileController::class, 'show']);
+        Route::put('/profile', [ProfileController::class, 'update']);
+    });
 
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead']);
