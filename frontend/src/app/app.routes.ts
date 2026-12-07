@@ -76,6 +76,12 @@ export const routes: Routes = [
         canActivate: [roleGuard('student')],
       },
       {
+        path: 'coevaluation',
+        loadComponent: () =>
+          import('./pages/coevaluation/coevaluation.component').then((m) => m.CoevaluationComponent),
+        canActivate: [roleGuard('student')],
+      },
+      {
         path: 'admin/subjects',
         loadComponent: () =>
           import('./pages/admin/subjects/admin-subjects.component').then(

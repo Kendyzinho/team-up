@@ -251,3 +251,13 @@ export function engagementText(e: Engagement): string {
   const value = e.value.toFixed(1).replace('.', ',');
   return `${ENGAGEMENT_LABELS[e.level]} ${value} (de ${e.count})`;
 }
+
+export interface MyRound {
+  round_id: number;
+  closes_at: string;
+  subject: string;
+  section: string;
+  group: string;
+  pending: { id: number; name: string }[];
+  done: { id: number; name: string }[];
+}
