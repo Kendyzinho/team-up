@@ -6,12 +6,12 @@ use App\Models\Group;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
-/** El docente asignó, movió o sacó al alumno de un grupo. */
+/** El docente asignó, movió o sacó al alumno de un grupo (o lo eliminó: entonces no hay grupo). */
 class GroupAssigned extends Notification
 {
     use Queueable;
 
-    public function __construct(public Group $group, public string $message)
+    public function __construct(public ?Group $group, public string $message)
     {
     }
 
@@ -26,9 +26,9 @@ class GroupAssigned extends Notification
             'type' => 'group_assigned',
             'title' => 'Cambio en tu grupo',
             'message' => $this->message,
-            'group_id' => $this->group->id,
-            'group_name' => $this->group->name,
-            'url' => '/app/groups/'.$this->group->id,
+            'group_id' => $this->group?->id,
+            'group_name' => $this->group?->name,
+            'url' => $this->group ? '/app/groups/'.$this->group->id : '/app',
         ];
     }
 }

@@ -107,6 +107,8 @@ Route::middleware(['auth:sanctum', 'role:teacher,admin'])
         Route::patch('/proposals/{proposal}/move', [ProposalController::class, 'move']);
         Route::post('/proposals/{proposal}/confirm', [ProposalController::class, 'confirm']);
 
+        Route::post('/sections/{section}/groups', [GroupEditController::class, 'store']);
+        Route::delete('/groups/{group}', [GroupEditController::class, 'destroy']);
         Route::post('/groups/{group}/members', [GroupEditController::class, 'add']);
         Route::patch('/groups/{group}/members/{user}/move', [GroupEditController::class, 'move']);
         Route::delete('/groups/{group}/members/{user}', [GroupEditController::class, 'remove']);

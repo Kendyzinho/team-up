@@ -97,4 +97,15 @@ export class TeacherService {
   setLeader(groupId: number, userId: number): Observable<unknown> {
     return this.http.patch(`${this.baseUrl}/groups/${groupId}/leader`, { user_id: userId });
   }
+
+  createGroup(
+    sectionId: number,
+    payload: { name?: string | null; max_members: number; member_ids: number[]; leader_id?: number | null },
+  ): Observable<{ message: string; group_id: number }> {
+    return this.http.post<{ message: string; group_id: number }>(`${this.baseUrl}/sections/${sectionId}/groups`, payload);
+  }
+
+  deleteGroup(groupId: number): Observable<unknown> {
+    return this.http.delete(`${this.baseUrl}/groups/${groupId}`);
+  }
 }

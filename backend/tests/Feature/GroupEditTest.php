@@ -110,4 +110,65 @@ class GroupEditTest extends TestCase
 
         $this->actingAs($intruder)->postJson("/api/teacher/groups/{$group->id}/members", ['user_id' => $this->student()->id])->assertForbidden();
     }
+
+    public function test_docente_crea_grupo_con_alumnos_seleccionados(): void
+    {
+        $this->section->update(['group_mode' => 'assigned']);
+        [$a, $b] = [$this->student(), $this->student()];
+
+        $this->actingAs($this->teacher)->postJson("/api/teacher/sections/{$this->section->id}/groups", [
+            'max_members' => 4, 'member_ids' => [$a->id, $b->id], 'leader_id' => $b->id,
+        ])->assertCreated();
+
+        $group = Group::where('section_id', $this->section->id)->firstOrFail();
+        $this->assertSame('Grupo 1', $group->name);
+        $this->assertSame($b->id, $group->leader_id);
+        $this->assertSame('closed', $group->status, 'en formación asignada nace cerrado');
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $group->members()->pluck('user_id')->all());
+        Notification::assertSentTo([$a, $b], GroupAssigned::class);
+    }
+
+    public function test_docente_crea_grupo_vacio_con_nombre(): void
+    {
+        $this->actingAs($this->teacher)->postJson("/api/teacher/sections/{$this->section->id}/groups", [
+            'name' => 'Los Primeros', 'max_members' => 5,
+        ])->assertCreated();
+
+        $group = Group::where('name', 'Los Primeros')->firstOrFail();
+        $this->assertNull($group->leader_id);
+        $this->assertSame('open', $group->status);
+    }
+
+    public function test_no_crea_grupo_con_alumno_que_ya_tiene_grupo_ni_sobre_el_cupo(): void
+    {
+        $a = $this->student();
+        $this->group([$a]);
+        $url = "/api/teacher/sections/{$this->section->id}/groups";
+
+        $this->actingAs($this->teacher)->postJson($url, ['max_members' => 3, 'member_ids' => [$a->id]])
+            ->assertStatus(422)->assertJsonValidationErrors('member_ids');
+
+        $others = [$this->student()->id, $this->student()->id, $this->student()->id];
+        $this->actingAs($this->teacher)->postJson($url, ['max_members' => 2, 'member_ids' => $others])
+            ->assertStatus(422)->assertJsonValidationErrors('member_ids');
+    }
+
+    public function test_otro_docente_no_crea_grupos_en_la_seccion(): void
+    {
+        $other = User::factory()->teacher()->create();
+
+        $this->actingAs($other)->postJson("/api/teacher/sections/{$this->section->id}/groups", ['max_members' => 3])
+            ->assertForbidden();
+    }
+
+    public function test_docente_elimina_un_grupo_y_avisa_a_sus_integrantes(): void
+    {
+        $a = $this->student();
+        $group = $this->group([$a]);
+
+        $this->actingAs($this->teacher)->deleteJson("/api/teacher/groups/{$group->id}")->assertOk();
+
+        $this->assertModelMissing($group);
+        Notification::assertSentTo($a, GroupAssigned::class, fn ($n) => $n->group === null);
+    }
 }
