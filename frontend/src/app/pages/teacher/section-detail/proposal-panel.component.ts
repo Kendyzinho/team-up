@@ -1,66 +1,40 @@
-import { Component, inject, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, inject, input, model, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { extractApiError } from '../../../core/api-error';
-import { ENGAGEMENT_LABELS, Proposal, ProposalMember, ROLE_LABELS, Section } from '../../../core/models';
+import { ENGAGEMENT_LABELS, Proposal, ProposalMember, ROLE_LABELS } from '../../../core/models';
 import { TeacherService } from '../../../core/teacher.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confirm-dialog.component';
 
 @Component({
-  selector: 'app-proposal-tab',
-  imports: [
-    FormsModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatMenuModule,
-    MatProgressBarModule,
-    MatSelectModule,
-  ],
+  selector: 'app-proposal-panel',
+  imports: [MatButtonModule, MatIconModule, MatMenuModule, MatProgressBarModule, MatTooltipModule],
   template: `
-    @if (section().group_mode !== 'assigned') {
-      <p class="muted">Para armar grupos con IA, cambia la sección a "Asignada por el docente" en la pestaña Inscritos.</p>
-    } @else {
-      <div class="toolbar">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Integrantes por grupo</mat-label>
-          <mat-select [(ngModel)]="size">
-            @for (n of sizes; track n) {
-              <mat-option [value]="n">{{ n }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <button mat-flat-button type="button" [class.secondary]="!!proposal()" [disabled]="working()" (click)="propose()">
-          <mat-icon>auto_awesome</mat-icon>
-          {{ proposal() ? 'Otra propuesta' : 'Armar grupos con IA' }}
-        </button>
-        @if (proposal()) {
+    @if (proposal(); as p) {
+      <div class="box">
+        <div class="box-header">
+          <mat-icon class="spark">auto_awesome</mat-icon>
+          <strong>{{ p.source === 'ai' ? 'Propuesta de la IA' : 'Propuesta automática' }}</strong>
+          <span class="muted">{{ p.groups.length }} grupos para {{ total(p) }} alumnos</span>
           <span class="spacer"></span>
-          <button mat-flat-button type="button" [disabled]="working()" (click)="confirm()">Confirmar grupos</button>
+          <button mat-stroked-button type="button" [disabled]="working() || busy()" (click)="discard.emit()">Descartar</button>
+          <button mat-stroked-button type="button" [disabled]="working() || busy()" (click)="again.emit()">
+            <mat-icon>refresh</mat-icon>
+            Otra propuesta
+          </button>
+          <button mat-flat-button type="button" [disabled]="working() || busy()" (click)="confirm()">Confirmar grupos</button>
+        </div>
+        @if (working() || busy()) {
+          <mat-progress-bar mode="indeterminate" />
         }
-      </div>
-
-      @if (working()) {
-        <p class="muted">Armando los grupos...</p>
-        <mat-progress-bar mode="indeterminate" />
-      }
-
-      @if (proposal(); as p) {
-        <p class="muted">
-          @if (p.source === 'ai') {
-            Propuesta de la IA, {{ p.groups.length }} grupos.
-          } @else {
-            Propuesta automática equilibrada por compromiso (la IA no respondió o no cumplió las reglas), {{ p.groups.length }} grupos.
-          }
-        </p>
-
+        @if (p.source !== 'ai') {
+          <p class="fallback">La IA no respondió o no cumplió las reglas, así que se armó un reparto equilibrado por compromiso.</p>
+        }
         <div class="grid">
           @for (group of p.groups; track $index; let gi = $index) {
             <div class="box group">
@@ -87,10 +61,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
                         }
                       </div>
                       <span class="right">
-                        <span [class]="'level ' + m.engagement.level">{{ levelText(m) }}</span>
-                        @if (m.engagement.count > 0) {
-                          <span class="muted small">&nbsp;({{ m.engagement.count }})</span>
-                        }
+                        <span [class]="'level ' + m.engagement.level" [matTooltip]="countText(m)">{{ levelText(m) }}</span>
                       <button mat-icon-button type="button" [matMenuTriggerFor]="move" aria-label="Mover a otro grupo">
                         <mat-icon>swap_horiz</mat-icon>
                       </button>
@@ -109,32 +80,30 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
             </div>
           }
         </div>
-      }
+      </div>
     }
   `,
   styles: [
     `
-      .toolbar {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin: 8px 0 12px;
-      }
-
-      .secondary {
-        --mdc-filled-button-container-color: #fff;
-        --mdc-filled-button-label-text-color: #1f2328;
-        border: 1px solid var(--border);
-      }
-
       .spacer {
         flex: 1;
+      }
+
+      .spark {
+        color: var(--uta-blue);
+      }
+
+      .fallback {
+        margin: 10px 14px 0;
+        color: var(--muted);
+        font-size: 13px;
       }
 
       .grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
         gap: 14px;
+        padding: 14px;
       }
 
       .group-body {
@@ -192,20 +161,25 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
     `,
   ],
 })
-export class ProposalTabComponent {
+/** Propuesta de grupos (IA o respaldo): se revisa, se ajusta moviendo alumnos y se confirma. */
+export class ProposalPanelComponent {
   private readonly teacher = inject(TeacherService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
 
-  readonly section = input.required<Section>();
-  readonly changed = output<void>();
+  readonly proposal = model<Proposal | null>(null);
+  /** La lista está pidiendo otra propuesta. */
+  readonly busy = input(false);
+  readonly confirmed = output<void>();
+  readonly discard = output<void>();
+  readonly again = output<void>();
 
   readonly roles = ROLE_LABELS;
-  readonly sizes = [2, 3, 4, 5, 6, 7, 8];
-  readonly proposal = signal<Proposal | null>(null);
   readonly working = signal(false);
 
-  size = 5;
+  total(p: Proposal): number {
+    return p.groups.reduce((sum, g) => sum + g.members.length, 0);
+  }
 
   levelText(m: ProposalMember): string {
     return m.engagement.value === null
@@ -213,18 +187,10 @@ export class ProposalTabComponent {
       : `${ENGAGEMENT_LABELS[m.engagement.level]} ${m.engagement.value.toFixed(1).replace('.', ',')}`;
   }
 
-  propose(): void {
-    this.working.set(true);
-    this.teacher.propose(this.section().id, this.size).subscribe({
-      next: (response) => {
-        this.proposal.set(response.data);
-        this.working.set(false);
-      },
-      error: (error: unknown) => {
-        this.working.set(false);
-        this.notify(extractApiError(error, 'No se pudo armar la propuesta.'));
-      },
-    });
+  countText(m: ProposalMember): string {
+    return m.engagement.count === 0
+      ? 'Sin evaluaciones en los últimos 2 años'
+      : `Mediana de ${m.engagement.count} evaluaciones de los últimos 2 años`;
   }
 
   moveTo(member: ProposalMember, toGroup: number): void {
@@ -261,7 +227,7 @@ export class ProposalTabComponent {
             this.working.set(false);
             this.proposal.set(null);
             this.notify('Grupos creados.');
-            this.changed.emit();
+            this.confirmed.emit();
           },
           error: (error: unknown) => {
             this.working.set(false);

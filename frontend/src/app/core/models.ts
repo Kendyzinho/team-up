@@ -33,6 +33,7 @@ export interface Section {
   subject?: Subject;
   teacher?: User | null;
   groups_count?: number;
+  students_count?: number;
   groups?: Group[];
 }
 

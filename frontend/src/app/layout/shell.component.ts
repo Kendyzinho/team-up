@@ -5,9 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../core/auth.service';
+import { BreadcrumbService } from '../core/breadcrumb.service';
 import { Role } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 import { NotificationBellComponent } from '../shared/notification-bell.component';
@@ -123,7 +124,16 @@ const MENU_ITEMS: MenuItem[] = [
               <mat-icon>menu</mat-icon>
             </button>
           }
-          <span class="crumb">{{ section() }}</span>
+          <div class="crumbs" aria-label="Ubicación">
+            @for (c of crumbs(); track $index; let last = $last) {
+              @if (c.link && !last) {
+                <a [routerLink]="c.link">{{ c.label }}</a>
+                <span class="sep">›</span>
+              } @else {
+                <span>{{ c.label }}</span>
+              }
+            }
+          </div>
           <span class="spacer"></span>
           <app-notification-bell />
           @if (user(); as currentUser) {
@@ -265,8 +275,26 @@ const MENU_ITEMS: MenuItem[] = [
         border-bottom: 1px solid var(--border);
       }
 
-      .crumb {
-        font-weight: 500;
+      .crumbs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      .crumbs a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+
+      .crumbs a:hover {
+        text-decoration: underline;
+      }
+
+      .crumbs .sep {
+        color: var(--muted);
       }
 
       .spacer {
@@ -306,7 +334,8 @@ export class ShellComponent {
   private readonly router = inject(Router);
 
   readonly user = this.auth.user;
-  readonly url = signal(this.router.url);
+  private readonly breadcrumbs = inject(BreadcrumbService);
+  readonly crumbs = this.breadcrumbs.crumbs;
 
   readonly isMobile = signal(false);
   readonly sidenavOpen = signal(!this.breakpoint.isMatched('(max-width: 960px)'));
@@ -315,18 +344,6 @@ export class ShellComponent {
     const role = this.auth.role();
 
     return MENU_ITEMS.filter((item) => role !== null && item.roles.includes(role));
-  });
-
-  /** Nombre de la sección actual: el ítem del menú que más calza con la URL. */
-  readonly section = computed(() => {
-    const url = this.url().split('?')[0];
-    const match = this.menuItems()
-      .filter((item) => url === item.route || (item.route !== '/app' && url.startsWith(item.route + '/')))
-      .sort((a, b) => b.route.length - a.route.length)[0];
-    if (match) {
-      return match.label;
-    }
-    return url.startsWith('/app/groups') ? 'Grupo' : '';
   });
 
   constructor() {
@@ -340,10 +357,10 @@ export class ShellComponent {
 
     this.router.events
       .pipe(
-        filter((event) => event instanceof NavigationEnd),
+        filter((event) => event instanceof NavigationStart),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => this.url.set(this.router.url));
+      .subscribe(() => this.breadcrumbs.clear());
 
     this.notificationService.refreshUnreadCount();
   }

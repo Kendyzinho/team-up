@@ -7,6 +7,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { extractApiError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
+import { BreadcrumbService } from '../../core/breadcrumb.service';
 import { CatalogService } from '../../core/catalog.service';
 import { ApplicationService } from '../../core/application.service';
 import { GroupService } from '../../core/group.service';
@@ -157,6 +158,7 @@ export class SectionDetailComponent implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
 
   private readonly auth = inject(AuthService);
+  private readonly breadcrumbs = inject(BreadcrumbService);
 
   readonly section = signal<Section | null>(null);
   readonly myGroups = signal<Group[]>([]);
@@ -194,6 +196,10 @@ export class SectionDetailComponent implements OnInit {
     this.catalog.getSection(sectionId).subscribe({
       next: (response) => {
         this.section.set(response.data);
+        this.breadcrumbs.set([
+          { label: 'Asignaturas', link: ['/app/subjects'] },
+          { label: response.data.subject?.name ?? 'Sección' },
+        ]);
         this.loading.set(false);
         this.loadMyGroups();
       },

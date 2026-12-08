@@ -6,10 +6,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ApplicationService } from '../../core/application.service';
 import { extractApiError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
+import { BreadcrumbService, Crumb } from '../../core/breadcrumb.service';
 import { GroupService } from '../../core/group.service';
 import { Application, Group, GroupMember } from '../../core/models';
 import {
@@ -27,7 +28,7 @@ import {
 
 @Component({
   selector: 'app-group-detail',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatTooltipModule],
+  imports: [DatePipe, MatButtonModule, MatIconModule, MatProgressBarModule, MatTooltipModule],
   template: `
     @if (loading()) {
       <mat-progress-bar mode="indeterminate" />
@@ -35,8 +36,6 @@ import {
       <p class="error">{{ errorMessage() }}</p>
       <button mat-stroked-button type="button" (click)="load()">Reintentar</button>
     } @else if (group(); as g) {
-      <a class="back" [routerLink]="backLink()"><mat-icon>arrow_back</mat-icon>Volver</a>
-
       <div class="head">
         <div>
           <h1 class="page-title">{{ g.name }}</h1>
@@ -133,22 +132,6 @@ import {
   `,
   styles: [
     `
-      .back {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        margin-bottom: 12px;
-        color: var(--muted);
-        text-decoration: none;
-        font-size: 13px;
-      }
-
-      .back mat-icon {
-        width: 18px;
-        height: 18px;
-        font-size: 18px;
-      }
-
       .head {
         display: flex;
         align-items: flex-start;
@@ -213,6 +196,7 @@ export class GroupDetailComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly auth = inject(AuthService);
+  private readonly breadcrumbs = inject(BreadcrumbService);
 
   readonly group = signal<Group | null>(null);
   readonly applications = signal<Application[]>([]);
@@ -238,21 +222,6 @@ export class GroupDetailComponent implements OnInit {
       this.isTeacher() &&
       this.group()?.section?.teacher?.id === this.user()?.id,
   );
-
-  // Pantalla a la que vuelve cada rol: "Mis grupos" es solo de estudiantes.
-  readonly backLink = computed<(string | number)[]>(() => {
-    const sectionId = this.group()?.section?.id;
-
-    if (this.isTeacher() && sectionId) {
-      return ['/app/teacher/sections', sectionId];
-    }
-
-    if (this.isAdmin()) {
-      return ['/app/admin/sections'];
-    }
-
-    return ['/app/my-groups'];
-  });
 
   readonly canSeeApplications = computed(
     () => this.isLeader() || this.isAdmin() || this.isSectionTeacher(),
@@ -283,6 +252,7 @@ export class GroupDetailComponent implements OnInit {
     this.groupService.get(groupId).subscribe({
       next: (response) => {
         this.group.set(response.data);
+        this.breadcrumbs.set(this.trail(response.data));
         this.loading.set(false);
 
         if (this.canSeeApplications()) {
@@ -294,6 +264,31 @@ export class GroupDetailComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  /** Pantalla a la que vuelve cada rol al salir o eliminar el grupo. */
+  private backLink(): (string | number)[] {
+    const sectionId = this.group()?.section?.id;
+    if (this.isTeacher() && sectionId) {
+      return ['/app/teacher/sections', sectionId];
+    }
+    return this.isAdmin() ? ['/app/admin/sections'] : ['/app/my-groups'];
+  }
+
+  /** Camino de la barra superior según el rol: de dónde llega cada uno al grupo. */
+  private trail(g: Group): Crumb[] {
+    const section = g.section;
+    if (this.isTeacher() && section) {
+      return [
+        { label: 'Mis secciones', link: ['/app/teacher/sections'] },
+        { label: section.subject?.name ?? 'Sección', link: ['/app/teacher/sections', section.id] },
+        { label: g.name },
+      ];
+    }
+    if (this.isAdmin()) {
+      return [{ label: 'Secciones', link: ['/app/admin/sections'] }, { label: g.name }];
+    }
+    return [{ label: 'Mis grupos', link: ['/app/my-groups'] }, { label: g.name }];
   }
 
   meta(g: Group): string {
