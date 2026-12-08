@@ -90,7 +90,7 @@ class ProposalController extends Controller
                     'section_id' => $section->id,
                     'leader_id' => $g['leader'],
                     'name' => 'Grupo '.$next++,
-                    'description' => $g['reason'],
+                    'description' => $g['reason'] ?: null,
                     'max_members' => max($proposal->group_size, count($g['members'])),
                     'status' => 'closed',
                 ]);

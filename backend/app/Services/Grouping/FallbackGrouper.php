@@ -22,7 +22,7 @@ class FallbackGrouper
         return ['groups' => array_map(fn (array $members) => [
             'members' => array_column($members, 'code'),
             'leader' => $this->leader($members),
-            'reason' => 'Reparto automático equilibrado por compromiso (sin IA).',
+            'reason' => '',
         ], $this->place($students, $size, self::ORDER))];
     }
 

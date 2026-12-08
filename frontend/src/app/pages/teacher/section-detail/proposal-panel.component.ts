@@ -33,7 +33,10 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
           <mat-progress-bar mode="indeterminate" />
         }
         @if (p.source !== 'ai') {
-          <p class="fallback">La IA no respondió o no cumplió las reglas, así que se armó un reparto equilibrado por compromiso.</p>
+          <p class="fallback">
+            La IA no respondió o su propuesta no cumplió las reglas, así que se usó el reparto automático:
+            equilibra el compromiso, pero no considera habilidades ni horarios. Puedes pedir otra propuesta.
+          </p>
         }
         <div class="grid">
           @for (group of p.groups; track $index; let gi = $index) {
@@ -44,7 +47,9 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confi
                 <span class="muted small">{{ group.members.length }} integrantes</span>
               </div>
               <div class="group-body">
-                <p class="reason">{{ group.reason }}</p>
+                @if (group.reason) {
+                  <p class="reason">{{ group.reason }}</p>
+                }
                 <ul>
                   @for (m of group.members; track m.id) {
                     <li>
