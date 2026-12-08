@@ -205,4 +205,30 @@ class ProposalTest extends TestCase
 
         $this->assertStringContainsString('"free"', $fake->prompts[0]);
     }
+
+    public function test_el_motivo_muestra_nombres_en_vez_de_codigos(): void
+    {
+        // A1..A7 siguen el orden de id; dos comparten nombre de pila para probar el nombre completo.
+        $this->students[0]->update(['name' => 'Bruno Díaz']);
+        $this->students[1]->update(['name' => 'Rocío Navarro']);
+        $this->students[2]->update(['name' => 'Rocío Pérez']);
+        $this->app->instance(AiClient::class, new class implements AiClient
+        {
+            public function generateJson(string $prompt, array $schema): array
+            {
+                return ['groups' => [
+                    ['members' => ['A1', 'A2', 'A3'], 'leader' => 'A1', 'reason' => 'Comparten el lunes en la mañana. A1 coordina y A2 con A3 cubren backend.'],
+                    ['members' => ['A4', 'A5'], 'leader' => 'A4', 'reason' => 'A4 y A5 cubren frontend.'],
+                    ['members' => ['A6', 'A7'], 'leader' => 'A6', 'reason' => 'A6 y A7 documentan.'],
+                ]];
+            }
+        });
+
+        $response = $this->propose()->assertCreated();
+
+        $reasons = collect($response->json('data.groups'))->pluck('reason')->implode(' ');
+        $this->assertStringContainsString('Bruno coordina y Rocío Navarro con Rocío Pérez cubren backend.', $reasons);
+        $this->assertDoesNotMatchRegularExpression('/\bA\d+\b/', $reasons);
+        $this->assertStringContainsString('Todos pueden el lunes en la mañana. Lidera Bruno.', $reasons);
+    }
 }

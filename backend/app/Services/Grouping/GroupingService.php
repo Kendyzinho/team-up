@@ -46,6 +46,7 @@ class GroupingService
         private ProfilePayload $payload,
         private ProposalValidator $validator,
         private ProposalRepairer $repairer,
+        private ScheduleSummary $schedule,
         private FallbackGrouper $fallback,
     ) {
     }
@@ -61,7 +62,10 @@ class GroupingService
 
     public function propose(Section $section, int $size, User $teacher): GroupProposal
     {
-        ['codes' => $codes, 'profiles' => $profiles] = $this->payload->build($this->unassigned($section));
+        $students = $this->unassigned($section);
+        ['codes' => $codes, 'profiles' => $profiles] = $this->payload->build($students);
+        $names = $this->displayNames($students, $codes);
+        $availability = array_column($profiles, 'availability', 'code');
         $codeList = array_keys($codes);
         $levels = array_column($profiles, 'engagement', 'code');
 
@@ -77,9 +81,50 @@ class GroupingService
             'payload' => ['groups' => array_map(fn (array $g) => [
                 'members' => array_map(fn ($c) => $codes[$c], $g['members']),
                 'leader' => $codes[$g['leader']],
-                'reason' => $g['reason'],
+                'reason' => $this->reason($g, $availability, $names),
             ], $proposal['groups'])],
         ]);
+    }
+
+    /**
+     * Nombre con que aparece cada código en los motivos: el nombre de pila, o el
+     * nombre completo si otro alumno de la lista tiene el mismo nombre de pila.
+     *
+     * @return array<string, string> Código => nombre.
+     */
+    private function displayNames(Collection $students, array $codes): array
+    {
+        $byId = $students->keyBy('id');
+        $first = fn (User $u) => strtok($u->name, ' ');
+        $repeated = array_filter(array_count_values($students->map($first)->all()), fn ($n) => $n > 1);
+
+        return array_map(function (int $id) use ($byId, $first, $repeated) {
+            $user = $byId[$id];
+
+            return isset($repeated[$first($user)]) ? $user->name : $first($user);
+        }, $codes);
+    }
+
+    /**
+     * Motivo del grupo: horario y líder los escribe el sistema (son datos que se
+     * pueden comprobar); la IA solo aporta la frase de qué cubre cada integrante.
+     */
+    private function reason(array $group, array $availability, array $names): string
+    {
+        $schedule = $this->schedule->describe(array_map(fn ($c) => $availability[$c] ?? [], $group['members']));
+        $leader = 'Lidera '.($names[$group['leader']] ?? $group['leader']).'.';
+        $contribution = $this->withNames(trim($group['reason'] ?? ''), $names);
+        if ($contribution !== '' && ! str_ends_with($contribution, '.')) {
+            $contribution .= '.';
+        }
+
+        return trim("{$schedule} {$leader} ".ucfirst($contribution));
+    }
+
+    /** Cambia los códigos (A3) del motivo por nombres; la IA nunca ve los nombres. */
+    private function withNames(string $reason, array $names): string
+    {
+        return preg_replace_callback('/\bA\d+\b/', fn ($m) => $names[$m[0]] ?? $m[0], $reason);
     }
 
     /** @return array{0: array, 1: string} */
@@ -174,8 +219,14 @@ class GroupingService
 
         Para cada grupo elige un líder (de preferencia quien prefiere el rol "lead"); el líder
         no puede tener "engagement" = "low" si en el grupo hay alguien que no lo tenga.
-        En "reason" escribe una o dos frases en español sobre por qué funciona el grupo
-        (habilidades y horarios en común), sin mencionar códigos ni el compromiso de nadie.
+        En "reason" escribe UNA frase en español de máximo 25 palabras sobre cómo se
+        complementa el grupo: menciona solo la habilidad que más aporta cada integrante
+        (no copies su lista completa), nombrándolos solo por su código (por ejemplo
+        "A7 cubre Backend, A12 Testing y A3 Documentación"). No hables de horarios
+        ni de quién lidera (el sistema los agrega), escribe las habilidades tal como
+        aparecen en "skills" (con tildes, por ejemplo "Diseño UI/UX" o "Gestión de
+        proyectos"), no inventes datos que no estén en los perfiles y no menciones el
+        compromiso ("engagement") de nadie.
 
         Estudiantes:
         {$json}

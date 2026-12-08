@@ -6,7 +6,7 @@ namespace App\Services\Grouping;
  * Revisa que una propuesta de grupos cumpla las reglas antes de mostrarla:
  * cada alumno una vez, sin códigos inventados, cantidad y tamaño correctos,
  * líder dentro de su grupo y, si se entregan los niveles de compromiso,
- * equilibrio: los "high" repartidos y los "low" sin concentrarse.
+ * equilibrio: los "high" repartidos y los "low" y "none" (sin datos) sin concentrarse.
  */
 class ProposalValidator
 {
@@ -66,7 +66,7 @@ class ProposalValidator
         return $errors;
     }
 
-    /** Mínimo de "high" y máximo de "low" por grupo para un reparto parejo. */
+    /** Mínimo de "high" y máximo de "low" y "none" por grupo para un reparto parejo. */
     public static function limits(array $levels, int $k): array
     {
         $counts = array_count_values($levels);
@@ -74,12 +74,13 @@ class ProposalValidator
         return [
             'min_high' => intdiv($counts['high'] ?? 0, $k),
             'max_low' => (int) ceil(($counts['low'] ?? 0) / $k),
+            'max_none' => (int) ceil(($counts['none'] ?? 0) / $k),
         ];
     }
 
     private function balanceErrors(array $groups, array $levels, int $k): array
     {
-        ['min_high' => $minHigh, 'max_low' => $maxLow] = self::limits($levels, $k);
+        ['min_high' => $minHigh, 'max_low' => $maxLow, 'max_none' => $maxNone] = self::limits($levels, $k);
         $errors = [];
 
         foreach ($groups as $i => $group) {
@@ -95,6 +96,10 @@ class ProposalValidator
             }
             if ($low > $maxLow) {
                 $errors[] = "El grupo {$number} tiene {$low} estudiante(s) de compromiso bajo (máximo {$maxLow}).";
+            }
+            $none = $count['none'] ?? 0;
+            if ($none > $maxNone) {
+                $errors[] = "El grupo {$number} tiene {$none} estudiante(s) sin datos de compromiso (máximo {$maxNone}).";
             }
             $leader = $group['leader'] ?? null;
             if (($levels[$leader] ?? null) === 'low' && $low < count($members)) {
