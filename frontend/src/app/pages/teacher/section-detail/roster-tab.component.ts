@@ -1,6 +1,8 @@
 import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -10,10 +12,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
+import { concatMap, from, Observable, toArray } from 'rxjs';
 import { extractApiError } from '../../../core/api-error';
 import { ENGAGEMENT_LABELS, Group, Proposal, ROLE_LABELS, RosterStudent, Section } from '../../../core/models';
 import { TeacherService } from '../../../core/teacher.service';
+import { CreateGroupData, CreateGroupDialogComponent, CreateGroupResult } from './create-group-dialog.component';
 import { ProposalPanelComponent } from './proposal-panel.component';
 
 type GroupFilter = 'all' | 'none' | 'with' | number;
@@ -28,6 +31,7 @@ type GroupFilter = 'all' | 'none' | 'with' | number;
     FormsModule,
     RouterLink,
     MatButtonModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -52,6 +56,12 @@ type GroupFilter = 'all' | 'none' | 'with' | number;
           <strong>{{ students().length }} inscritos</strong>
           <span class="muted">{{ withoutGroup() }} sin grupo</span>
           <span class="spacer"></span>
+          @if (section().is_active) {
+            <button mat-stroked-button type="button" (click)="createGroup([])">
+              <mat-icon>add</mat-icon>
+              Nuevo grupo
+            </button>
+          }
           @if (section().group_mode === 'assigned') {
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="size">
               <mat-label>Integrantes por grupo</mat-label>
@@ -127,12 +137,41 @@ type GroupFilter = 'all' | 'none' | 'with' | number;
           }
         </div>
 
+        @if (selected().size > 0) {
+          <div class="selection">
+            <strong>{{ selected().size }} {{ selected().size === 1 ? 'seleccionado' : 'seleccionados' }}</strong>
+            <button mat-flat-button type="button" [disabled]="!section().is_active || selected().size > 10" (click)="createGroup(selectedStudents())">
+              Crear grupo
+            </button>
+            <button mat-stroked-button type="button" [matMenuTriggerFor]="bulkAdd" [disabled]="groupsWithRoom().length === 0">
+              Agregar a un grupo
+            </button>
+            <mat-menu #bulkAdd="matMenu">
+              @for (target of groupsWithRoom(); track target.id) {
+                <button mat-menu-item type="button" (click)="addSelectedTo(target)">
+                  {{ target.name }} ({{ target.members_count }}/{{ target.max_members }})
+                </button>
+              }
+            </mat-menu>
+            <button mat-button type="button" (click)="toggleAll(false)">Quitar selección</button>
+          </div>
+        }
+
         @if (loading()) {
           <mat-progress-bar mode="indeterminate" />
         } @else {
           <table class="data">
             <thead>
               <tr>
+                <th class="check">
+                  <mat-checkbox
+                    [checked]="allSelected()"
+                    [indeterminate]="selected().size > 0 && !allSelected()"
+                    [disabled]="selectable().length === 0"
+                    (change)="toggleAll($event.checked)"
+                    aria-label="Seleccionar a los alumnos sin grupo"
+                  />
+                </th>
                 <th>Estudiante</th>
                 <th>Grupo</th>
                 <th>Compromiso</th>
@@ -144,7 +183,12 @@ type GroupFilter = 'all' | 'none' | 'with' | number;
             </thead>
             <tbody>
               @for (s of visible(); track s.id) {
-                <tr>
+                <tr [class.picked]="selected().has(s.id)">
+                  <td class="check">
+                    @if (!s.group) {
+                      <mat-checkbox [checked]="selected().has(s.id)" (change)="toggle(s.id)" [aria-label]="'Seleccionar a ' + s.name" />
+                    }
+                  </td>
                   <td>
                     <span [matTooltip]="s.bio ?? ''">{{ s.name }}</span>
                     @if (isLeader(s)) {
@@ -204,7 +248,7 @@ type GroupFilter = 'all' | 'none' | 'with' | number;
                   </td>
                 </tr>
               } @empty {
-                <tr><td class="muted" colspan="7">Ningún alumno coincide con los filtros.</td></tr>
+                <tr><td class="muted" colspan="8">Ningún alumno coincide con los filtros.</td></tr>
               }
             </tbody>
           </table>
@@ -267,6 +311,25 @@ type GroupFilter = 'all' | 'none' | 'with' | number;
         color: var(--muted);
       }
 
+      .selection {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 14px;
+        background: #f3f6fb;
+        border-bottom: 1px solid var(--border);
+      }
+
+      th.check,
+      td.check {
+        width: 44px;
+        padding-right: 0;
+      }
+
+      tr.picked td {
+        background: #f3f6fb;
+      }
+
       td a {
         color: var(--uta-blue);
         text-decoration: none;
@@ -281,6 +344,7 @@ type GroupFilter = 'all' | 'none' | 'with' | number;
 export class RosterTabComponent implements OnInit {
   readonly teacher = inject(TeacherService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
 
   readonly section = input.required<Section>();
   readonly changed = output<void>();
@@ -300,6 +364,17 @@ export class RosterTabComponent implements OnInit {
   readonly levelFilter = signal<string>('all');
   readonly roleFilter = signal<string>('all');
   readonly skillFilter = signal<string>('all');
+
+  readonly selected = signal(new Set<number>());
+  /** Alumnos visibles que se pueden seleccionar: los que no tienen grupo. */
+  readonly selectable = computed(() => this.visible().filter((s) => !s.group));
+  readonly allSelected = computed(
+    () => this.selectable().length > 0 && this.selectable().every((s) => this.selected().has(s.id)),
+  );
+  readonly selectedStudents = computed(() => this.students().filter((s) => this.selected().has(s.id)));
+  readonly groupsWithRoom = computed(() =>
+    this.groups().filter((g) => g.members_count + this.selected().size <= g.max_members),
+  );
 
   readonly withoutGroup = computed(() => this.students().filter((s) => !s.group).length);
   readonly groups = computed<Group[]>(() => this.section().groups ?? []);
@@ -360,6 +435,62 @@ export class RosterTabComponent implements OnInit {
         this.notify(extractApiError(error, 'No se pudo cargar la lista de inscritos.'));
       },
     });
+  }
+
+  toggle(id: number): void {
+    const next = new Set(this.selected());
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    this.selected.set(next);
+  }
+
+  toggleAll(checked: boolean): void {
+    this.selected.set(checked ? new Set(this.selectable().map((s) => s.id)) : new Set());
+  }
+
+  createGroup(members: RosterStudent[]): void {
+    const data: CreateGroupData = {
+      suggestedName: this.suggestedName(),
+      members: members.map((m) => ({ id: m.id, name: m.name })),
+    };
+    this.dialog
+      .open(CreateGroupDialogComponent, { data })
+      .afterClosed()
+      .subscribe((result: CreateGroupResult | undefined) => {
+        if (!result) {
+          return;
+        }
+        this.selected.set(new Set());
+        this.run(
+          this.teacher.createGroup(this.section().id, { ...result, member_ids: data.members.map((m) => m.id) }),
+          `${result.name} creado.`,
+        );
+      });
+  }
+
+  /** Agrega a los seleccionados uno por uno (el backend revisa el cupo en cada uno). */
+  addSelectedTo(group: Group): void {
+    const ids = [...this.selected()];
+    this.selected.set(new Set());
+    this.run(
+      from(ids).pipe(
+        concatMap((id) => this.teacher.addMember(group.id, id)),
+        toArray(),
+      ),
+      ids.length === 1 ? `Alumno agregado a ${group.name}.` : `${ids.length} alumnos agregados a ${group.name}.`,
+    );
+  }
+
+  private suggestedName(): string {
+    const taken = new Set(this.groups().map((g) => g.name));
+    let n = this.groups().length + 1;
+    while (taken.has(`Grupo ${n}`)) {
+      n++;
+    }
+    return `Grupo ${n}`;
   }
 
   clearFilters(): void {

@@ -12,6 +12,7 @@ import { extractApiError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { BreadcrumbService, Crumb } from '../../core/breadcrumb.service';
 import { GroupService } from '../../core/group.service';
+import { TeacherService } from '../../core/teacher.service';
 import { Application, Group, GroupMember } from '../../core/models';
 import {
   ApplyDialogComponent,
@@ -53,6 +54,8 @@ import {
             <button mat-stroked-button type="button" class="danger" (click)="deleteGroup()">Eliminar</button>
           } @else if (isMember()) {
             <button mat-stroked-button type="button" class="danger" (click)="leaveGroup()">Salir del grupo</button>
+          } @else if (isSectionTeacher()) {
+            <button mat-stroked-button type="button" class="danger" (click)="deleteGroup()">Eliminar grupo</button>
           }
         </div>
       </div>
@@ -197,6 +200,7 @@ export class GroupDetailComponent implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly auth = inject(AuthService);
   private readonly breadcrumbs = inject(BreadcrumbService);
+  private readonly teacher = inject(TeacherService);
 
   readonly group = signal<Group | null>(null);
   readonly applications = signal<Application[]>([]);
@@ -413,7 +417,9 @@ export class GroupDetailComponent implements OnInit {
 
     this.confirm({
       title: 'Eliminar grupo',
-      message: `¿Seguro que quieres eliminar el grupo "${current.name}"? Esta acción no se puede deshacer.`,
+      message: this.isSectionTeacher()
+        ? `¿Seguro que quieres eliminar el grupo "${current.name}"? Sus integrantes quedarán sin grupo y recibirán un aviso.`
+        : `¿Seguro que quieres eliminar el grupo "${current.name}"? Esta acción no se puede deshacer.`,
       confirmText: 'Eliminar',
       danger: true,
     }).subscribe((confirmed) => {
@@ -421,7 +427,8 @@ export class GroupDetailComponent implements OnInit {
         return;
       }
 
-      this.groupService.delete(current.id).subscribe({
+      const request = this.isSectionTeacher() ? this.teacher.deleteGroup(current.id) : this.groupService.delete(current.id);
+      request.subscribe({
         next: () => {
           this.notify('Grupo eliminado.');
           void this.router.navigate(this.backLink());
