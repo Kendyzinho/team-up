@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ClassmatesController;
 use App\Http\Controllers\Api\CoevaluationController;
 use App\Http\Controllers\Api\CurriculumController;
 use App\Http\Controllers\Api\CvController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\GroupController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
@@ -33,6 +34,9 @@ Route::get('/groups/{group}', [GroupController::class, 'show']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::get('/dashboard/student', [DashboardController::class, 'student'])->middleware('role:student');
+    Route::get('/dashboard/admin', [DashboardController::class, 'admin'])->middleware('role:admin');
 
     Route::get('/my/groups', [GroupController::class, 'myGroups']);
     Route::get('/my/applications', [ApplicationController::class, 'myApplications']);

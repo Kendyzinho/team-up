@@ -17,7 +17,7 @@ class SectionController extends Controller
         $sections = Section::query()
             ->where('teacher_id', $request->user()->id)
             ->with('subject')
-            ->withCount('groups')
+            ->withCount(['groups', 'students'])
             ->orderBy('period', 'desc')
             ->orderBy('code')
             ->get();
@@ -30,7 +30,7 @@ class SectionController extends Controller
         $this->ensureOwnership($request, $section);
 
         $section->load(['subject', 'teacher'])
-            ->loadCount('groups');
+            ->loadCount(['groups', 'students']);
 
         $section->load([
             'groups' => fn ($query) => $query
@@ -110,6 +110,27 @@ class SectionController extends Controller
                         $member->joined_at?->format('Y-m-d H:i'),
                     ]);
                 }
+            }
+
+            // La nómina incluye a todos los inscritos: también a los que aún no tienen grupo.
+            $withGroup = $section->groups->flatMap->members->pluck('user_id')->all();
+            $withoutGroup = $section->students()->whereNotIn('users.id', $withGroup)->orderBy('name')->get();
+
+            foreach ($withoutGroup as $student) {
+                fputcsv($handle, [
+                    $section->subject->name,
+                    $section->subject->code,
+                    $section->code,
+                    $section->period,
+                    'Sin grupo',
+                    '',
+                    '',
+                    '',
+                    $student->name,
+                    $student->email,
+                    '',
+                    '',
+                ]);
             }
 
             fclose($handle);

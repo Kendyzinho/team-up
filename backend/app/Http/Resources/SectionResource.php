@@ -20,6 +20,7 @@ class SectionResource extends JsonResource
             'subject' => new SubjectResource($this->whenLoaded('subject')),
             'teacher' => new UserResource($this->whenLoaded('teacher')),
             'groups_count' => $this->whenCounted('groups'),
+            'students_count' => $this->whenCounted('students'),
             'groups' => GroupResource::collection($this->whenLoaded('groups')),
         ];
     }
