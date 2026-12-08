@@ -2,7 +2,6 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { extractApiError } from '../../../core/api-error';
 import { Section } from '../../../core/models';
@@ -30,6 +29,7 @@ import { TeacherService } from '../../../core/teacher.service';
               <th>Asignatura</th>
               <th>Sección</th>
               <th>Horario</th>
+              <th>Formación</th>
               <th>Grupos</th>
               <th></th>
             </tr>
@@ -43,10 +43,10 @@ import { TeacherService } from '../../../core/teacher.service';
                 </td>
                 <td>{{ section.code }}, {{ section.period }}</td>
                 <td class="muted">{{ section.schedule }}{{ section.room ? ', ' + section.room : '' }}</td>
+                <td>{{ section.group_mode === 'assigned' ? 'Asignada' : 'Libre' }}</td>
                 <td>{{ section.groups_count ?? 0 }}</td>
                 <td class="right">
-                  <button mat-button type="button" (click)="exportCsv(section)">Exportar CSV</button>
-                  <a mat-stroked-button [routerLink]="['/app/teacher/sections', section.id]">Ver grupos</a>
+                  <a mat-stroked-button [routerLink]="['/app/teacher/sections', section.id]">Ver</a>
                 </td>
               </tr>
             }
@@ -74,7 +74,6 @@ import { TeacherService } from '../../../core/teacher.service';
 })
 export class TeacherSectionsComponent implements OnInit {
   private readonly teacher = inject(TeacherService);
-  private readonly snackBar = inject(MatSnackBar);
 
   readonly sections = signal<Section[]>([]);
   readonly loading = signal(true);
@@ -96,26 +95,6 @@ export class TeacherSectionsComponent implements OnInit {
       error: (error: unknown) => {
         this.errorMessage.set(extractApiError(error, 'No se pudieron cargar tus secciones.'));
         this.loading.set(false);
-      },
-    });
-  }
-
-  exportCsv(section: Section): void {
-    this.teacher.exportCsv(section.id).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `nomina-${section.subject?.code ?? 'seccion'}-${section.code}.csv`;
-        link.click();
-        URL.revokeObjectURL(url);
-      },
-      error: (error: unknown) => {
-        this.snackBar.open(
-          extractApiError(error, 'No se pudo exportar la nómina.'),
-          'Cerrar',
-          { duration: 5000 },
-        );
       },
     });
   }

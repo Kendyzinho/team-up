@@ -5,9 +5,10 @@ test('la docente abre la coevaluación y la alumna evalúa con comentario obliga
   const teacher = await browser.newPage();
   await login(teacher, 'maria.gonzalez@uta.cl');
   await teacher.goto('/app/teacher/sections');
-  await teacher.locator('tr').filter({ hasText: 'Sistemas Distribuidos' }).getByRole('link', { name: 'Ver grupos' }).click();
-  await teacher.getByRole('tab', { name: 'Coevaluación' }).click();
+  await teacher.locator('tr').filter({ hasText: 'Sistemas Distribuidos' }).getByRole('link', { name: 'Ver', exact: true }).click();
+  await teacher.getByRole('radio', { name: 'Coevaluación' }).click();
   await teacher.getByRole('button', { name: 'Abrir coevaluación' }).click();
+  await teacher.getByRole('dialog').getByRole('button', { name: 'Abrir', exact: true }).click();
   await expect(teacher.getByText(/Coevaluación abierta/)).toBeVisible();
   await teacher.close();
 
