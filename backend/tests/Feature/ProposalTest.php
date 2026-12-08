@@ -132,7 +132,7 @@ class ProposalTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_si_la_ia_no_equilibra_el_compromiso_usa_el_respaldo(): void
+    public function test_si_la_ia_junta_a_los_de_compromiso_bajo_el_sistema_los_reparte(): void
     {
         // A1..A4 con compromiso bajo, A5..A7 sin datos. La IA junta a los cuatro bajos.
         $low = $this->students->take(4);
@@ -161,9 +161,37 @@ class ProposalTest extends TestCase
             }
         });
 
+        // El reparador devuelve a cada fijo a su grupo: se conserva la propuesta de la IA.
+        $response = $this->propose()->assertCreated()->assertJsonPath('data.source', 'ai');
+
+        $lowIds = $low->pluck('id')->all();
+        foreach ($response->json('data.groups') as $group) {
+            $lows = collect($group['members'])->whereIn('id', $lowIds)->count();
+            $this->assertLessThanOrEqual(2, $lows, 'ningún grupo concentra a los de compromiso bajo');
+        }
+        $this->assertCount(1, app(AiClient::class)->prompts, 'no hizo falta reintentar');
+    }
+
+    public function test_si_la_ia_entrega_otra_cantidad_de_grupos_reintenta_y_usa_el_respaldo(): void
+    {
+        $this->app->instance(AiClient::class, new class implements AiClient
+        {
+            public array $prompts = [];
+
+            public function generateJson(string $prompt, array $schema): array
+            {
+                $this->prompts[] = $prompt;
+
+                return ['groups' => [
+                    ['members' => ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'], 'leader' => 'A1', 'reason' => 'x'],
+                ]];
+            }
+        });
+
         $this->propose()->assertCreated()->assertJsonPath('data.source', 'fallback');
 
         $prompts = app(AiClient::class)->prompts;
+        $this->assertCount(2, $prompts);
         $this->assertStringContainsString('"fixed"', $prompts[0]);
         $this->assertStringContainsString('corrígelos', $prompts[1]);
     }

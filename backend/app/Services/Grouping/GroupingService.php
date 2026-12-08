@@ -16,7 +16,9 @@ use Illuminate\Support\Facades\Log;
  *    (regla dura: así ningún grupo concentra a los que no trabajan).
  * 2. La IA ubica al resto según habilidades, horarios y metas, elige al líder
  *    y explica cada grupo.
- * El validador revisa todo; si la IA falla dos veces se usa el reparto sin IA.
+ * El reparador corrige sus errores mecánicos (fijos movidos, repetidos, faltantes,
+ * líder de compromiso bajo) y el validador revisa el resultado; si la IA no responde
+ * o falla dos veces en lo que no se puede corregir, se usa el reparto sin IA.
  */
 class GroupingService
 {
@@ -43,6 +45,7 @@ class GroupingService
         private AiClient $ai,
         private ProfilePayload $payload,
         private ProposalValidator $validator,
+        private ProposalRepairer $repairer,
         private FallbackGrouper $fallback,
     ) {
     }
@@ -88,11 +91,16 @@ class GroupingService
             'preferred_role' => $p['preferred_role'],
         ], $profiles);
         $anchors = $this->fallback->anchors($students, $size);
-        $prompt = $this->prompt($profiles, $anchors, $codes);
+        $sizes = $this->sizes($anchors, count($codes));
+        $prompt = $this->prompt($profiles, $anchors, $sizes, $codes);
 
         try {
             for ($attempt = 1; $attempt <= 2; $attempt++) {
-                $result = $this->ai->generateJson($prompt, self::SCHEMA);
+                $raw = $this->ai->generateJson($prompt, self::SCHEMA);
+                $result = $this->repairer->repair($raw, $students, $anchors, $sizes);
+                if ($result !== $raw) {
+                    Log::info('Propuesta de la IA corregida por el sistema', ['intento' => $attempt]);
+                }
                 $errors = [
                     ...$this->validator->validate($result, $codes, $size, $levels),
                     ...$this->anchorErrors($result, $anchors),
@@ -124,20 +132,23 @@ class GroupingService
         return $errors;
     }
 
-    private function prompt(array $profiles, array $anchors, array $codes): string
+    /** Tamaño objetivo de cada grupo: los que tienen más fijos reciben el cupo extra. */
+    private function sizes(array $anchors, int $n): array
     {
         $k = count($anchors);
-        $n = count($codes);
-        $base = intdiv($n, $k);
-        $extra = $n % $k;
-
-        // Tamaño objetivo de cada grupo: los que tienen más fijos reciben el cupo extra.
         $order = array_keys($anchors);
         usort($order, fn ($a, $b) => count($anchors[$b]) <=> count($anchors[$a]));
-        $sizes = array_fill(0, $k, $base);
-        foreach (array_slice($order, 0, $extra) as $i) {
+        $sizes = array_fill(0, $k, intdiv($n, $k));
+        foreach (array_slice($order, 0, $n % $k) as $i) {
             $sizes[$i]++;
         }
+
+        return $sizes;
+    }
+
+    private function prompt(array $profiles, array $anchors, array $sizes, array $codes): string
+    {
+        $k = count($anchors);
 
         $plan = [
             'groups' => array_map(fn ($i) => ['group' => $i + 1, 'size' => $sizes[$i], 'fixed' => $anchors[$i]], array_keys($anchors)),
