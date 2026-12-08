@@ -80,7 +80,7 @@ class FallbackGrouperTest extends TestCase
         }
     }
 
-    public function test_los_fijos_son_solo_altos_y_bajos_y_coinciden_con_el_reparto_completo(): void
+    public function test_los_fijos_son_altos_bajos_y_sin_datos_y_coinciden_con_el_reparto_completo(): void
     {
         $students = $this->students(23, 6);
         $grouper = new FallbackGrouper;
@@ -92,9 +92,24 @@ class FallbackGrouperTest extends TestCase
         $this->assertCount(5, $anchors);
         foreach ($anchors as $i => $codes) {
             foreach ($codes as $code) {
-                $this->assertContains($levels[$code], ['high', 'low']);
+                $this->assertContains($levels[$code], ['high', 'low', 'none']);
                 $this->assertContains($code, $full['groups'][$i]['members']);
             }
+        }
+    }
+
+    public function test_no_junta_a_los_sin_datos(): void
+    {
+        // Como Ingeniería de Software II: 30 alumnos, 3 sin coevaluaciones previas.
+        $students = array_map(fn ($i) => [
+            'code' => 'A'.$i,
+            'level' => $i <= 3 ? 'none' : ($i <= 12 ? 'high' : ($i <= 18 ? 'low' : 'medium')),
+            'preferred_role' => 'dev',
+        ], range(1, 30));
+
+        foreach ((new FallbackGrouper)->group($students, 5)['groups'] as $group) {
+            $none = count(array_intersect($group['members'], ['A1', 'A2', 'A3']));
+            $this->assertLessThanOrEqual(1, $none);
         }
     }
 }

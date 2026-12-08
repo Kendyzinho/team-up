@@ -112,4 +112,17 @@ class ProposalValidatorTest extends TestCase
 
         $this->assertSame([], (new ProposalValidator)->validate($balanced, array_keys($levels), 3, $levels));
     }
+
+    public function test_exige_repartir_a_los_sin_datos(): void
+    {
+        $proposal = ['groups' => [
+            ['members' => ['A1', 'A2', 'A3'], 'leader' => 'A1'],
+            ['members' => ['A4', 'A5', 'A6'], 'leader' => 'A4'],
+        ]];
+        $levels = ['A1' => 'medium', 'A2' => 'none', 'A3' => 'none', 'A4' => 'medium', 'A5' => 'medium', 'A6' => 'medium'];
+
+        $errors = (new ProposalValidator)->validate($proposal, array_keys($levels), 3, $levels);
+
+        $this->assertContains('El grupo 1 tiene 2 estudiante(s) sin datos de compromiso (máximo 1).', $errors);
+    }
 }
