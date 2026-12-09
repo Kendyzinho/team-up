@@ -4,12 +4,17 @@ namespace Database\Seeders;
 
 use App\Models\Application;
 use App\Models\CoevaluationRound;
+use App\Models\CvEntry;
+use App\Models\PeerEvaluation;
 use App\Models\Group;
 use App\Models\Section;
 use App\Models\Skill;
 use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\User;
+use App\Notifications\ApplicationReceived;
+use App\Notifications\ApplicationStatusChanged;
+use App\Notifications\CoevaluationOpened;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -120,7 +125,20 @@ class DemoSeeder extends Seeder
         $p3 = $this->section('CC226', 'A', '2026-2', $juan, 'free', 'Viernes 08:00 - 11:15', 'Laboratorio 4');
         $p3Students = $students->slice(12, 10)->pluck('user')->values();
         $p3->students()->syncWithoutDetaching($p3Students->pluck('id'));
-        $this->group($p3, 'Equipo Norte', $p3Students[0], [$p3Students[1], $p3Students[2]], 'open', 'Sistema de reservas para el laboratorio.');
+        $this->currentProjectGroups($p3, $p3Students, $juan);
+
+        // Ana es la alumna de la demo: lidera Los Innovadores en Sistemas Distribuidos
+        // (recibe postulaciones) y en Proyecto III está sin grupo y postuló a dos grupos
+        // (una rechazada y una pendiente): tiene recibidas y enviadas.
+        $ana = $students->first()->user;
+        $p3->students()->syncWithoutDetaching([$ana->id]);
+        $north = $p3->groups()->where('name', 'Equipo Norte')->firstOrFail();
+        $south = $p3->groups()->where('name', 'Equipo Sur')->firstOrFail();
+        $this->application($north, $ana, 'Me gustaría sumarme, puedo encargarme de la documentación.', Application::STATUS_REJECTED, 3, $p3Students[0]);
+        $this->application($south, $ana, 'Puedo aportar en frontend y tengo tiempo los viernes.', Application::STATUS_PENDING, 1);
+
+        $this->cvEntries($students->pluck('user'));
+        $this->incompleteProfile($students->last()->user);
     }
 
     /** @return object{user: User, trait: string, entry: int} */
@@ -329,18 +347,125 @@ class DemoSeeder extends Seeder
         ]);
     }
 
-    /** Grupos actuales de la sección libre, con una postulación pendiente. */
+    /**
+     * Sistemas Distribuidos (formación libre): grupos abiertos y uno cerrado, y
+     * postulaciones en todos los estados para probar ambos lados.
+     *  - Ana (líder de Los Innovadores, 3/5) recibe 3 pendientes: Elena, Felipe y Gabriela.
+     *  - Isidora fue aceptada en Alpha Team; Héctor tiene una rechazada y una pendiente.
+     *  - Luis no ha postulado a nada.
+     */
     private function currentFreeGroups(Section $section, Collection $students): void
     {
-        $innovators = $this->group($section, 'Los Innovadores', $students[0], [$students[1], $students[2]], 'open', 'Equipo enfocado en proyectos de innovación social.');
-        $this->group($section, 'Alpha Team', $students[3], [], 'open', 'Grupo de desarrollo de videojuegos.');
+        [$ana, $bruno, $carla, $diego, $elena, $felipe, $gabriela, $hector, $isidora, $javier, $karen] = $students->take(11)->all();
 
-        Application::firstOrCreate(
-            ['group_id' => $innovators->id, 'user_id' => $students[4]->id],
+        $innovators = $this->group($section, 'Los Innovadores', $ana, [$bruno, $carla], 'open', 'Equipo enfocado en proyectos de innovación social.');
+        $alpha = $this->group($section, 'Alpha Team', $diego, [$isidora], 'open', 'Grupo de desarrollo de videojuegos.');
+        $this->group($section, 'Data Squad', $javier, [$karen], 'closed', 'Análisis de datos con sistemas distribuidos. Ya no recibimos integrantes.');
+
+        $this->application($innovators, $elena, 'Me interesa aportar en el área de diseño de interfaces.', Application::STATUS_PENDING, 2);
+        $this->application($innovators, $felipe, 'Puedo encargarme de la base de datos y del despliegue.', Application::STATUS_PENDING, 1);
+        $this->application($innovators, $gabriela, null, Application::STATUS_PENDING, 0);
+        $this->application($innovators, $hector, 'Quiero sumarme, tengo tiempo los lunes en la tarde.', Application::STATUS_REJECTED, 4, $ana);
+        $this->application($alpha, $hector, 'Me gustan los videojuegos y sé algo de Unity.', Application::STATUS_PENDING, 1);
+        $this->application($alpha, $isidora, 'Me interesa el proyecto de videojuegos.', Application::STATUS_ACCEPTED, 5, $diego);
+    }
+
+    /**
+     * Proyecto III (formación libre): dos grupos, postulaciones y una coevaluación
+     * abierta a medio responder (Nicolás completó, Martina va a la mitad).
+     */
+    private function currentProjectGroups(Section $section, Collection $students, User $teacher): void
+    {
+        [$martina, $nicolas, $olivia, $pablo, $rocio, $sebastian, $tamara, , $valentina] = $students->take(9)->all();
+
+        $north = $this->group($section, 'Equipo Norte', $martina, [$nicolas, $olivia], 'open', 'Sistema de reservas para el laboratorio.');
+        $south = $this->group($section, 'Equipo Sur', $valentina, [$tamara], 'open', 'Aplicación de inventario para el pañol.');
+
+        $this->application($north, $rocio, 'Tengo experiencia en testing y me acomoda su horario.', Application::STATUS_PENDING, 1);
+        $this->application($north, $pablo, 'Me gustaría sumarme a su proyecto.', Application::STATUS_REJECTED, 3, $martina);
+        $this->application($south, $pablo, 'Puedo ayudar con la documentación.', Application::STATUS_PENDING, 0);
+        $this->application($south, $sebastian, null, Application::STATUS_PENDING, 0);
+
+        if ($section->coevaluationRounds()->exists()) {
+            return;
+        }
+        $round = $section->coevaluationRounds()->create([
+            'opened_by' => $teacher->id,
+            'closes_at' => now()->addDays(6)->endOfDay(),
+            'participants' => CoevaluationRound::snapshot($section),
+        ]);
+        foreach ([[$nicolas, $martina, [5, 4, 5], null], [$nicolas, $olivia, [4, 4, 4], null], [$martina, $nicolas, [4, 5, 4], 'Buena disposición, siempre llega preparado.']] as [$from, $to, $scores, $comment]) {
+            PeerEvaluation::create([
+                'round_id' => $round->id,
+                'group_id' => $north->id,
+                'group_name' => $north->name,
+                'evaluator_id' => $from->id,
+                'evaluated_id' => $to->id,
+                'contribution' => $scores[0],
+                'deadlines' => $scores[1],
+                'communication' => $scores[2],
+                'comment' => $comment,
+            ]);
+        }
+        foreach ([$martina, $nicolas, $olivia, $valentina, $tamara] as $student) {
+            $student->notify(new CoevaluationOpened($round));
+        }
+    }
+
+    /**
+     * Postulación con su aviso en la campana: el líder recibe las pendientes y el
+     * alumno se entera si lo aceptaron o rechazaron. Si fue aceptada, queda en el grupo.
+     */
+    private function application(Group $group, User $student, ?string $message, string $status, int $daysAgo, ?User $reviewer = null): void
+    {
+        $at = now()->subDays($daysAgo)->subHours(mt_rand(1, 8));
+        $application = Application::updateOrCreate(
+            ['group_id' => $group->id, 'user_id' => $student->id],
             [
-                'message' => 'Me interesa aportar en el área de diseño de interfaces.',
-                'status' => Application::STATUS_PENDING,
+                'message' => $message,
+                'status' => $status,
+                'reviewed_by' => $reviewer?->id,
+                'reviewed_at' => $reviewer ? $at->copy()->addHours(3) : null,
             ],
         );
+        $application->forceFill(['created_at' => $at, 'updated_at' => $at])->saveQuietly();
+
+        if ($status === Application::STATUS_PENDING) {
+            $group->leader?->notify(new ApplicationReceived($application));
+        } else {
+            $student->notify(new ApplicationStatusChanged($application));
+        }
+    }
+
+    /** Currículum con experiencia, cursos y proyectos para dos alumnas. */
+    private function cvEntries(Collection $users): void
+    {
+        $entries = [
+            'ana.silva@alumnos.uta.cl' => [
+                ['experience', 'Ayudante de Programación', 'Universidad de Tarapacá', '2025-03-01', '2025-07-31', 'Apoyo en laboratorios y corrección de tareas de Programación I.', null],
+                ['course', 'Angular desde cero', 'Udemy', '2025-01-10', '2025-02-20', null, null],
+                ['project', 'Bot de horarios UTA', null, '2025-08-01', null, 'Bot de Telegram que avisa los horarios de las secciones.', 'https://github.com/ana-silva/bot-horarios'],
+            ],
+            'martina.reyes@alumnos.uta.cl' => [
+                ['experience', 'Práctica en soporte TI', 'Municipalidad de Arica', '2025-01-06', '2025-02-28', 'Soporte a usuarios y mantención de equipos.', null],
+                ['course', 'Fundamentos de testing', 'Platzi', '2025-04-01', '2025-05-15', null, null],
+            ],
+        ];
+
+        foreach ($users as $user) {
+            foreach ($entries[$user->email] ?? [] as [$type, $title, $org, $start, $end, $description, $url]) {
+                CvEntry::updateOrCreate(
+                    ['user_id' => $user->id, 'type' => $type, 'title' => $title],
+                    ['organization' => $org, 'start_date' => $start, 'end_date' => $end, 'description' => $description, 'url' => $url],
+                );
+            }
+        }
+    }
+
+    /** Un alumno nuevo sin habilidades ni rol, para ver el aviso de perfil incompleto. */
+    private function incompleteProfile(User $user): void
+    {
+        $user->skills()->detach();
+        $user->profile?->update(['preferred_role' => null]);
     }
 }

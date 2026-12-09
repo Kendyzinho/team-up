@@ -50,7 +50,7 @@ const EMPTY: StudentProfile = {
   ],
   template: `
     <section class="page">
-      <h1>Mi perfil</h1>
+      <h1>Perfil</h1>
 
       @if (loading()) {
         <mat-progress-bar mode="indeterminate" />

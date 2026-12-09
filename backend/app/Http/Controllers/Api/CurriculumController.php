@@ -13,6 +13,8 @@ class CurriculumController extends Controller
     public function show(Request $request): JsonResponse
     {
         $approved = $request->user()->approvedSubjects()->pluck('subjects.id')->flip();
+        // Ramos que cursa este semestre: los de sus secciones activas.
+        $enrolled = $request->user()->enrolledSections()->where('is_active', true)->pluck('subject_id')->flip();
         $subjects = Subject::query()->whereNotNull('semester')->orderBy('semester')->orderBy('id')->get();
 
         $total = (int) $subjects->sum('credits');
@@ -28,6 +30,7 @@ class CurriculumController extends Controller
                     'credits' => $s->credits,
                     'area' => $s->area,
                     'approved' => $approved->has($s->id),
+                    'enrolled' => ! $approved->has($s->id) && $enrolled->has($s->id),
                 ])->values(),
             ])->values(),
             'approved_credits' => $done,

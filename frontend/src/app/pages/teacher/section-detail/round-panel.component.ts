@@ -86,8 +86,11 @@ interface GroupRow {
               </thead>
               <tbody>
                 @for (g of groups(); track g.key) {
-                  <tr>
-                    <td><strong>{{ g.name }}</strong></td>
+                  <tr class="clickable" (click)="flip(openGroups, g.key)">
+                    <td>
+                      <mat-icon class="chev small">{{ openGroups().has(g.key) ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                      <strong>{{ g.name }}</strong>
+                    </td>
                     <td class="nowrap">{{ g.completed }} de {{ g.members.length }}</td>
                     <td [class.muted]="g.missing.length === 0">
                       @if (g.missing.length === 0) {
@@ -97,6 +100,15 @@ interface GroupRow {
                       }
                     </td>
                   </tr>
+                  <!-- Estado de cada integrante, sin notas: son parciales mientras está abierta. -->
+                  @if (openGroups().has(g.key)) {
+                    @for (m of byStatus(g); track m.id) {
+                      <tr class="member">
+                        <td class="indent">{{ m.name }}</td>
+                        <td colspan="2" [class.missing]="m.done === 0" [class.done]="m.done >= m.expected">{{ openStatus(m) }}</td>
+                      </tr>
+                    }
+                  }
                 }
               </tbody>
             </table>
@@ -301,6 +313,10 @@ interface GroupRow {
         color: var(--low);
       }
 
+      .done {
+        color: var(--high);
+      }
+
       tr.detail > td {
         padding: 0;
         background: #fbfcfd;
@@ -435,6 +451,19 @@ export class RoundPanelComponent {
   /** "Pablo, Matías (1 de 4)": quiénes faltan y cuánto llevan si empezaron. */
   missingText(g: GroupRow): string {
     return g.missing.map((m) => (m.done > 0 ? `${m.short} (${m.done} de ${m.expected})` : m.short)).join(', ');
+  }
+
+  /** Primero quienes no han respondido, luego a medias y al final los que terminaron. */
+  byStatus(g: GroupRow): Member[] {
+    const rank = (m: Member) => (m.done === 0 ? 0 : m.done < m.expected ? 1 : 2);
+    return [...g.members].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  }
+
+  openStatus(m: Member): string {
+    if (m.done >= m.expected) {
+      return 'Respondió';
+    }
+    return m.done === 0 ? 'No ha respondido' : `Respondió ${m.done} de ${m.expected}`;
   }
 
   answerText(m: Member): string {

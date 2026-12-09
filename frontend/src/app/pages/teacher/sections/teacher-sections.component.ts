@@ -11,7 +11,7 @@ import { TeacherService } from '../../../core/teacher.service';
   selector: 'app-teacher-sections',
   imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule],
   template: `
-    <h1 class="page-title">Mis secciones</h1>
+    <h1 class="page-title">Secciones</h1>
     <p class="page-meta"></p>
 
     @if (loading()) {

@@ -7,7 +7,7 @@ export interface Crumb {
 
 /**
  * Camino que muestra la barra superior en las páginas de detalle
- * (por ejemplo "Mis secciones › Proyecto III"). Las páginas del menú no lo usan,
+ * (por ejemplo "Secciones › Proyecto III"). Las páginas del menú no lo usan,
  * así la barra no repite el título de la página. Se limpia en cada navegación.
  */
 @Injectable({ providedIn: 'root' })

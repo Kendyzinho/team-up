@@ -38,7 +38,7 @@ function emptyEntry(type: CvEntryType): CvEntry {
   template: `
     <section class="page">
       <div class="title">
-        <h1>Mi currículum</h1>
+        <h1>Currículum</h1>
         <button mat-flat-button type="button" [disabled]="downloading()" (click)="download()">
           <mat-icon>download</mat-icon>
           Descargar PDF
@@ -79,7 +79,7 @@ function emptyEntry(type: CvEntryType): CvEntry {
           <mat-card-content class="block">
             <div class="row-title">
               <h2>Habilidades y enlaces</h2>
-              <a mat-button routerLink="/app/profile">Editar en Mi perfil</a>
+              <a mat-button routerLink="/app/profile">Editar en Perfil</a>
             </div>
             <p>{{ c.skills.length ? c.skills.join(', ') : 'Aún no eliges habilidades.' }}</p>
             @for (link of links(c); track link.label) {

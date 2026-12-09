@@ -11,7 +11,7 @@ import { Group } from '../../core/models';
   selector: 'app-my-groups',
   imports: [RouterLink, MatButtonModule, MatProgressBarModule],
   template: `
-    <h1 class="page-title">Mis grupos</h1>
+    <h1 class="page-title">Grupos</h1>
     <p class="page-meta"></p>
 
     @if (loading()) {

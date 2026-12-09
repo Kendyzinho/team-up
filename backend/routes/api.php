@@ -41,6 +41,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/my/groups', [GroupController::class, 'myGroups']);
     Route::get('/my/applications', [ApplicationController::class, 'myApplications']);
+    Route::get('/my/applications/received', [ApplicationController::class, 'receivedApplications']);
 
     Route::post('/groups', [GroupController::class, 'store'])->middleware('role:student');
     Route::patch('/groups/{group}', [GroupController::class, 'update']);
