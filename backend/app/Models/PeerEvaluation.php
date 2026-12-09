@@ -10,6 +10,7 @@ class PeerEvaluation extends Model
     protected $fillable = [
         'round_id',
         'group_id',
+        'group_name',
         'evaluator_id',
         'evaluated_id',
         'contribution',

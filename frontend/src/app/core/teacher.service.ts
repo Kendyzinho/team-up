@@ -5,10 +5,11 @@ import { environment } from '../../environments/environment';
 import {
   ApiCollection,
   ApiResource,
+  Board,
   CoevaluationRound,
   Proposal,
   RosterStudent,
-  RoundEvaluation,
+  RoundDetail,
   Section,
 } from './models';
 
@@ -39,10 +40,20 @@ export class TeacherService {
     return this.http.patch(`${this.baseUrl}/sections/${sectionId}/mode`, { group_mode: groupMode });
   }
 
-  propose(sectionId: number, groupSize: number): Observable<ApiResource<Proposal>> {
+  /** Propuesta de la IA; con userIds reparte solo a esos alumnos (los de "Sin grupo" del tablero). */
+  propose(sectionId: number, groupSize: number, userIds?: number[]): Observable<ApiResource<Proposal>> {
     return this.http.post<ApiResource<Proposal>>(`${this.baseUrl}/sections/${sectionId}/proposals`, {
       group_size: groupSize,
+      user_ids: userIds,
     });
+  }
+
+  board(sectionId: number): Observable<ApiResource<Board>> {
+    return this.http.get<ApiResource<Board>>(`${this.baseUrl}/sections/${sectionId}/board`);
+  }
+
+  saveBoard(sectionId: number, board: Board): Observable<{ message: string; data: Board }> {
+    return this.http.put<{ message: string; data: Board }>(`${this.baseUrl}/sections/${sectionId}/board`, board);
   }
 
   moveInProposal(proposalId: number, userId: number, toGroup: number): Observable<ApiResource<Proposal>> {
@@ -64,8 +75,8 @@ export class TeacherService {
     return this.http.post<ApiResource<CoevaluationRound>>(`${this.baseUrl}/sections/${sectionId}/coevaluations`, { days });
   }
 
-  round(roundId: number): Observable<ApiResource<CoevaluationRound & { evaluations: RoundEvaluation[] }>> {
-    return this.http.get<ApiResource<CoevaluationRound & { evaluations: RoundEvaluation[] }>>(
+  round(roundId: number): Observable<ApiResource<RoundDetail>> {
+    return this.http.get<ApiResource<RoundDetail>>(
       `${this.baseUrl}/coevaluations/${roundId}`,
     );
   }
@@ -96,13 +107,6 @@ export class TeacherService {
 
   setLeader(groupId: number, userId: number): Observable<unknown> {
     return this.http.patch(`${this.baseUrl}/groups/${groupId}/leader`, { user_id: userId });
-  }
-
-  createGroup(
-    sectionId: number,
-    payload: { name?: string | null; max_members: number; member_ids: number[]; leader_id?: number | null },
-  ): Observable<{ message: string; group_id: number }> {
-    return this.http.post<{ message: string; group_id: number }>(`${this.baseUrl}/sections/${sectionId}/groups`, payload);
   }
 
   deleteGroup(groupId: number): Observable<unknown> {

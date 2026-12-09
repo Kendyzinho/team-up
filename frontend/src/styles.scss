@@ -323,3 +323,26 @@ table.data .mat-mdc-icon-button.mat-mdc-button-base {
   border: 1px solid var(--border) !important;
   border-radius: 6px;
 }
+
+// Sin el ✓ junto a la opción elegida en listas desplegables, botones de alternar y
+// etiquetas: la elegida se distingue por el color de fondo. (En CSS y no con la
+// configuración de Material, para no cargar esos componentes al abrir la app.)
+.mat-mdc-option .mat-pseudo-checkbox {
+  display: none !important;
+}
+
+.mat-button-toggle-checkbox-wrapper {
+  display: none !important;
+}
+
+.mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
+  padding-left: 12px !important;
+}
+
+.mat-mdc-chip-option .mdc-evolution-chip__graphic {
+  display: none !important;
+}
+
+.mat-mdc-chip-option .mdc-evolution-chip__action--primary {
+  padding-left: 12px !important;
+}

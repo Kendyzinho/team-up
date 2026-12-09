@@ -48,12 +48,17 @@ import {
           }
           @if (isLeader()) {
             <button mat-stroked-button type="button" (click)="openEdit()">Editar</button>
-            <button mat-stroked-button type="button" (click)="toggleStatus()">
-              {{ g.status === 'open' ? 'Cerrar grupo' : 'Reabrir grupo' }}
-            </button>
-            <button mat-stroked-button type="button" class="danger" (click)="deleteGroup()">Eliminar</button>
+            <!-- En formación asignada los grupos los arma el docente: el líder no los abre, cierra ni elimina. -->
+            @if (!assigned()) {
+              <button mat-stroked-button type="button" (click)="toggleStatus()">
+                {{ g.status === 'open' ? 'Cerrar grupo' : 'Reabrir grupo' }}
+              </button>
+              <button mat-stroked-button type="button" class="danger" (click)="deleteGroup()">Eliminar</button>
+            }
           } @else if (isMember()) {
-            <button mat-stroked-button type="button" class="danger" (click)="leaveGroup()">Salir del grupo</button>
+            @if (!assigned()) {
+              <button mat-stroked-button type="button" class="danger" (click)="leaveGroup()">Salir del grupo</button>
+            }
           } @else if (isSectionTeacher()) {
             <button mat-stroked-button type="button" class="danger" (click)="deleteGroup()">Eliminar grupo</button>
           }
@@ -84,7 +89,7 @@ import {
                 <td>{{ member.role === 'leader' ? 'Líder' : 'Integrante' }}</td>
                 <td class="muted">{{ member.joined_at | date: 'dd-MM-yyyy' }}</td>
                 <td class="right">
-                  @if (isLeader() && member.role !== 'leader' && member.user) {
+                  @if (isLeader() && !assigned() && member.role !== 'leader' && member.user) {
                     <button mat-icon-button type="button" matTooltip="Sacar del grupo" aria-label="Sacar del grupo" (click)="removeMember(member)">
                       <mat-icon>person_remove</mat-icon>
                     </button>
@@ -212,6 +217,8 @@ export class GroupDetailComponent implements OnInit {
   readonly isStudent = computed(() => this.auth.role() === 'student');
   readonly isAdmin = computed(() => this.auth.role() === 'admin');
   readonly isTeacher = computed(() => this.auth.role() === 'teacher');
+  /** Formación asignada: los alumnos no cambian los grupos (solo el docente). */
+  readonly assigned = computed(() => this.group()?.section?.group_mode === 'assigned');
 
   readonly isLeader = computed(
     () => this.group()?.leader?.id === this.user()?.id,
@@ -418,7 +425,7 @@ export class GroupDetailComponent implements OnInit {
     this.confirm({
       title: 'Eliminar grupo',
       message: this.isSectionTeacher()
-        ? `¿Seguro que quieres eliminar el grupo "${current.name}"? Sus integrantes quedarán sin grupo y recibirán un aviso.`
+        ? `¿Seguro que quieres eliminar el grupo "${current.name}"? Sus integrantes quedarán sin grupo.`
         : `¿Seguro que quieres eliminar el grupo "${current.name}"? Esta acción no se puede deshacer.`,
       confirmText: 'Eliminar',
       danger: true,

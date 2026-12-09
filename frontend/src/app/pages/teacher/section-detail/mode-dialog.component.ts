@@ -6,6 +6,12 @@ import { MatRadioModule } from '@angular/material/radio';
 
 export type GroupMode = 'free' | 'assigned';
 
+export interface ModeDialogData {
+  mode: GroupMode;
+  /** Grupos que ya existen: si hay, se avisa qué pasará con ellos. */
+  groups: number;
+}
+
 /** Elige cómo se forman los grupos de la sección. Devuelve el modo elegido o nada si se cancela. */
 @Component({
   selector: 'app-mode-dialog',
@@ -29,6 +35,15 @@ export type GroupMode = 'free' | 'assigned';
           </span>
         </label>
       </mat-radio-group>
+      @if (data.groups > 0 && mode !== initial) {
+        <p class="consequence">
+          @if (mode === 'free') {
+            Los {{ data.groups }} grupos se mantienen. Los líderes podrán reabrirlos para recibir postulaciones y los alumnos podrán salir de su grupo.
+          } @else {
+            Los {{ data.groups }} grupos se mantienen, pero los alumnos ya no podrán crear grupos, postular ni salir de uno.
+          }
+        </p>
+      }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" mat-dialog-close>Cancelar</button>
@@ -66,11 +81,22 @@ export type GroupMode = 'free' | 'assigned';
       .option .muted {
         font-size: 13px;
       }
+
+      .consequence {
+        max-width: 420px;
+        margin: 12px 0 0;
+        padding: 10px 12px;
+        background: #fff8e1;
+        border: 1px solid #f0d98a;
+        border-radius: 6px;
+        font-size: 13px;
+      }
     `,
   ],
 })
 export class ModeDialogComponent {
   readonly ref = inject(MatDialogRef<ModeDialogComponent, GroupMode>);
-  readonly initial = inject<GroupMode>(MAT_DIALOG_DATA);
+  readonly data = inject<ModeDialogData>(MAT_DIALOG_DATA);
+  readonly initial = this.data.mode;
   mode: GroupMode = this.initial;
 }

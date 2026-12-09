@@ -219,6 +219,36 @@ export interface Proposal {
   groups: { leader_id: number | null; reason: string; members: ProposalMember[] }[];
 }
 
+/** Grupo tal como lo guarda el tablero del docente. */
+export interface BoardGroup {
+  id: number | null;
+  name: string;
+  max_members: number;
+  leader_id: number | null;
+  status?: 'open' | 'closed';
+  description: string | null;
+  member_ids: number[];
+}
+
+export interface Board {
+  version: string;
+  /** Fecha de cierre de la coevaluación abierta, si hay una. */
+  open_round_closes_at?: string | null;
+  groups: BoardGroup[];
+}
+
+/** Alumno que debía responder una coevaluación (guardado al abrirla). */
+export interface RoundParticipant {
+  id: number;
+  name: string;
+  group_id: number | null;
+  group: string | null;
+  expected: number;
+}
+
+/** Detalle de una coevaluación para el docente. */
+export type RoundDetail = CoevaluationRound & { participants: RoundParticipant[]; evaluations: RoundEvaluation[] };
+
 export interface CoevaluationRound {
   id: number;
   section_id: number;
@@ -227,6 +257,9 @@ export interface CoevaluationRound {
   is_open: boolean;
   ai_reviewed_at: string | null;
   evaluations_count: number;
+  /** Resumen para la lista: quiénes debían responder y cuántos respondieron. */
+  participants_count?: number;
+  answered_count?: number;
 }
 
 export interface RoundEvaluation {

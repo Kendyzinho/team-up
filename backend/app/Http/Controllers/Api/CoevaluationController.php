@@ -82,6 +82,7 @@ class CoevaluationController extends Controller
             'comment' => filled($data['comment'] ?? null) ? trim($data['comment']) : null,
             'round_id' => $round->id,
             'group_id' => $group->id,
+            'group_name' => $group->name,
             'evaluator_id' => $user->id,
         ]);
 

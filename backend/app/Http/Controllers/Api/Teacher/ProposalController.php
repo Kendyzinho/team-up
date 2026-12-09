@@ -24,12 +24,21 @@ class ProposalController extends Controller
     public function store(Request $request, Section $section): JsonResponse
     {
         SectionRules::ensureTeaches($section, $request->user());
-        $data = $request->validate(['group_size' => ['required', 'integer', 'between:2,8']]);
+        $data = $request->validate([
+            'group_size' => ['required', 'integer', 'between:2,8'],
+            // Alumnos de "Sin grupo" en el borrador del tablero (opcional).
+            'user_ids' => ['nullable', 'array'],
+            'user_ids.*' => ['integer', 'distinct'],
+        ]);
 
-        abort_unless($section->isAssigned(), 409, 'Cambia la sección a modo asignado para armar grupos con IA.');
-        abort_if($this->grouping->unassigned($section)->isEmpty(), 409, 'Todos los inscritos ya tienen grupo.');
+        // La IA se usa en ambas formaciones: en libre ayuda a repartir a los que quedaron sueltos.
+        $userIds = isset($data['user_ids']) ? array_values($data['user_ids']) : null;
+        $count = $userIds === null
+            ? $this->grouping->unassigned($section)->count()
+            : $section->students()->whereIn('users.id', $userIds)->count();
+        abort_if($count < 2, 409, 'Se necesitan al menos 2 alumnos sin grupo para armar grupos.');
 
-        $proposal = $this->grouping->propose($section, $data['group_size'], $request->user());
+        $proposal = $this->grouping->propose($section, $data['group_size'], $request->user(), $userIds);
 
         return response()->json(['data' => $this->present($proposal)], 201);
     }

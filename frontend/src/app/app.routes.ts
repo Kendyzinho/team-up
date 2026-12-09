@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, roleGuard } from './core/guards';
+import { confirmLeave } from './core/pending-changes';
 
 export const routes: Routes = [
   {
@@ -125,6 +126,7 @@ export const routes: Routes = [
             (m) => m.TeacherSectionDetailComponent,
           ),
         canActivate: [roleGuard('teacher')],
+        canDeactivate: [confirmLeave],
       },
     ],
   },
