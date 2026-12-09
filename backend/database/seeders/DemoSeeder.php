@@ -281,6 +281,7 @@ class DemoSeeder extends Seeder
         DB::table('peer_evaluations')->insert([
             'round_id' => $round->id,
             'group_id' => $group->id,
+            'group_name' => $group->name,
             'evaluator_id' => $evaluator->id,
             'evaluated_id' => $evaluated->user->id,
             'contribution' => $scores[0],

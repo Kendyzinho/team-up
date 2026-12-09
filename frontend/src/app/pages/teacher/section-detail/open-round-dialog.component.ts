@@ -3,14 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-
-export interface OpenRoundData {
-  /** Alumnos con grupo, que recibirán el aviso. */
-  students: number;
-}
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -32,7 +27,6 @@ function startOfDay(date: Date): Date {
         <mat-datepicker-toggle matIconSuffix [for]="picker" />
         <mat-datepicker #picker />
       </mat-form-field>
-      <p class="muted">{{ data.students }} alumnos con grupo recibirán un aviso en la campana.</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" mat-dialog-close>Cancelar</button>
@@ -46,16 +40,11 @@ function startOfDay(date: Date): Date {
         margin-top: 4px;
       }
 
-      p {
-        margin: 0;
-        font-size: 13px;
-      }
     `,
   ],
 })
 export class OpenRoundDialogComponent {
   private readonly ref = inject(MatDialogRef<OpenRoundDialogComponent, number>);
-  readonly data = inject<OpenRoundData>(MAT_DIALOG_DATA);
 
   private readonly today = startOfDay(new Date());
   readonly min = new Date(this.today.getTime() + DAY);

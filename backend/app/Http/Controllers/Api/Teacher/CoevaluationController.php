@@ -30,7 +30,12 @@ class CoevaluationController extends Controller
 
         return response()->json([
             'data' => $section->coevaluationRounds()->withCount('evaluations')->latest()->get()
-                ->map(fn (CoevaluationRound $r) => $this->presentRound($r)),
+                ->map(fn (CoevaluationRound $r) => [
+                    ...$this->presentRound($r),
+                    // Resumen para la lista plegada: quiénes debían responder y cuántos respondieron.
+                    'participants_count' => count($r->participantRows()),
+                    'answered_count' => $this->completed($r),
+                ]),
         ]);
     }
 
@@ -46,6 +51,7 @@ class CoevaluationController extends Controller
         $round = $section->coevaluationRounds()->create([
             'opened_by' => $request->user()->id,
             'closes_at' => now()->addDays($data['days'])->endOfDay(),
+            'participants' => CoevaluationRound::snapshot($section),
         ]);
 
         $students = User::query()
@@ -72,9 +78,11 @@ class CoevaluationController extends Controller
         return response()->json([
             'data' => [
                 ...$this->presentRound($round->loadCount('evaluations')),
+                'participants' => $this->participants($round),
                 'evaluations' => $evaluations->map(fn (PeerEvaluation $e) => [
                     'id' => $e->id,
-                    'group' => $e->group?->name,
+                    // El nombre guardado en la evaluación: el grupo puede haberse eliminado después.
+                    'group' => $e->group_name ?? $e->group?->name,
                     'evaluator' => ['id' => $e->evaluator->id, 'name' => $e->evaluator->name],
                     'evaluated' => ['id' => $e->evaluated->id, 'name' => $e->evaluated->name],
                     'contribution' => $e->contribution,
@@ -126,6 +134,29 @@ class CoevaluationController extends Controller
         ]);
 
         return response()->json(['message' => 'Evaluación anulada.']);
+    }
+
+    /** Cuántos alumnos evaluaron a todos sus compañeros de grupo. */
+    private function completed(CoevaluationRound $round): int
+    {
+        $done = $round->evaluations()->selectRaw('evaluator_id, count(*) as n')->groupBy('evaluator_id')->pluck('n', 'evaluator_id');
+
+        return collect($round->participantRows())->filter(fn (array $p) => ($done[$p['user_id']] ?? 0) >= $p['expected'])->count();
+    }
+
+    /** Quiénes debían responder, con nombre y cuántas evaluaciones les tocaban. */
+    private function participants(CoevaluationRound $round): array
+    {
+        $rows = $round->participantRows();
+        $names = User::whereIn('id', array_column($rows, 'user_id'))->pluck('name', 'id');
+
+        return collect($rows)->map(fn (array $p) => [
+            'id' => $p['user_id'],
+            'name' => $names[$p['user_id']] ?? 'Alumno eliminado',
+            'group_id' => $p['group_id'],
+            'group' => $p['group'],
+            'expected' => $p['expected'],
+        ])->sortBy('name')->values()->all();
     }
 
     private function presentRound(CoevaluationRound $round): array

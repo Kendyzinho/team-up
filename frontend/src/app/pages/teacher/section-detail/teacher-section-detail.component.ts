@@ -12,11 +12,11 @@ import { Section } from '../../../core/models';
 import { TeacherService } from '../../../core/teacher.service';
 import { CoevaluationTabComponent } from './coevaluation-tab.component';
 import { GroupMode, ModeDialogComponent } from './mode-dialog.component';
-import { RosterTabComponent } from './roster-tab.component';
+import { GroupBoardComponent } from './group-board.component';
 
 /**
- * Sección del docente: dos vistas. "Alumnos" reúne la lista de inscritos, sus grupos
- * y el armado con IA; "Coevaluación" es el otro momento del semestre.
+ * Sección del docente: dos vistas. "Grupos" es el tablero (y la lista de inscritos)
+ * donde se arman los grupos a mano o con IA; "Coevaluación" es el otro momento del semestre.
  */
 @Component({
   selector: 'app-teacher-section-detail',
@@ -25,7 +25,7 @@ import { RosterTabComponent } from './roster-tab.component';
     MatButtonToggleModule,
     MatIconModule,
     MatProgressBarModule,
-    RosterTabComponent,
+    GroupBoardComponent,
     CoevaluationTabComponent,
   ],
   template: `
@@ -61,13 +61,15 @@ import { RosterTabComponent } from './roster-tab.component';
         (change)="view.set($event.value)"
         aria-label="Vista"
       >
-        <mat-button-toggle value="students">Alumnos<span class="count">{{ s.students_count ?? '' }}</span></mat-button-toggle>
+        <mat-button-toggle value="groups">Grupos<span class="count">{{ groupCount() ?? s.groups?.length ?? '' }}</span></mat-button-toggle>
         <mat-button-toggle value="coevaluation">Coevaluación</mat-button-toggle>
       </mat-button-toggle-group>
 
-      @if (view() === 'students') {
-        <app-roster-tab [section]="s" (changed)="refresh()" />
-      } @else {
+      <!-- El tablero sigue vivo al ir a Coevaluación, para no perder un borrador sin guardar. -->
+      <div [hidden]="view() !== 'groups'">
+        <app-group-board [section]="s" (changed)="refresh()" (savedCount)="groupCount.set($event)" />
+      </div>
+      @if (view() === 'coevaluation') {
         <app-coevaluation-tab [section]="s" />
       }
     }
@@ -124,7 +126,9 @@ export class TeacherSectionDetailComponent implements OnInit {
   readonly section = signal<Section | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
-  readonly view = signal<'students' | 'coevaluation'>('students');
+  readonly view = signal<'groups' | 'coevaluation'>('groups');
+  /** Grupos guardados según el tablero; así la pestaña y el tablero nunca se contradicen. */
+  readonly groupCount = signal<number | null>(null);
 
   meta(s: Section): string {
     const parts = [s.subject?.code, `sección ${s.code}`, s.period, s.schedule, s.room];
@@ -170,7 +174,7 @@ export class TeacherSectionDetailComponent implements OnInit {
 
   changeMode(s: Section): void {
     this.dialog
-      .open(ModeDialogComponent, { data: s.group_mode ?? 'free' })
+      .open(ModeDialogComponent, { data: { mode: s.group_mode ?? 'free', groups: s.groups?.length ?? 0 } })
       .afterClosed()
       .subscribe((mode: GroupMode | undefined) => {
         if (!mode) {

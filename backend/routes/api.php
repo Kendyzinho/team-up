@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SectionController;
 use App\Http\Controllers\Api\SubjectController;
+use App\Http\Controllers\Api\Teacher\BoardController;
 use App\Http\Controllers\Api\Teacher\CoevaluationController as TeacherCoevaluationController;
 use App\Http\Controllers\Api\Teacher\GroupEditController;
 use App\Http\Controllers\Api\Teacher\ProposalController;
@@ -107,6 +108,8 @@ Route::middleware(['auth:sanctum', 'role:teacher,admin'])
         Route::patch('/proposals/{proposal}/move', [ProposalController::class, 'move']);
         Route::post('/proposals/{proposal}/confirm', [ProposalController::class, 'confirm']);
 
+        Route::get('/sections/{section}/board', [BoardController::class, 'show']);
+        Route::put('/sections/{section}/board', [BoardController::class, 'save']);
         Route::post('/sections/{section}/groups', [GroupEditController::class, 'store']);
         Route::delete('/groups/{group}', [GroupEditController::class, 'destroy']);
         Route::post('/groups/{group}/members', [GroupEditController::class, 'add']);

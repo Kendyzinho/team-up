@@ -60,9 +60,15 @@ class GroupingService
             ->get();
     }
 
-    public function propose(Section $section, int $size, User $teacher): GroupProposal
+    /**
+     * @param  list<int>|null  $userIds  Alumnos a repartir (los de "Sin grupo" en el tablero
+     *                                   del docente); si no se indican, los que no tienen grupo.
+     */
+    public function propose(Section $section, int $size, User $teacher, ?array $userIds = null): GroupProposal
     {
-        $students = $this->unassigned($section);
+        $students = $userIds === null
+            ? $this->unassigned($section)
+            : $section->students()->whereIn('users.id', $userIds)->orderBy('users.id')->get();
         ['codes' => $codes, 'profiles' => $profiles] = $this->payload->build($students);
         $names = $this->displayNames($students, $codes);
         $availability = array_column($profiles, 'availability', 'code');

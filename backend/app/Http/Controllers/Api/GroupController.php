@@ -155,6 +155,7 @@ class GroupController extends Controller
     public function destroy(Group $group): JsonResponse
     {
         $this->authorize('delete', $group);
+        $this->ensureNotAssigned($group, request()->user());
 
         $group->delete();
 
@@ -164,6 +165,7 @@ class GroupController extends Controller
     public function leave(Request $request, Group $group): JsonResponse
     {
         $userId = $request->user()->id;
+        $this->ensureNotAssigned($group, $request->user());
 
         if ($group->leader_id === $userId) {
             throw ValidationException::withMessages([
@@ -187,6 +189,7 @@ class GroupController extends Controller
     public function removeMember(Group $group, User $member): JsonResponse
     {
         $this->authorize('manageMembers', $group);
+        $this->ensureNotAssigned($group, request()->user());
 
         if ($member->id === $group->leader_id) {
             throw ValidationException::withMessages([
@@ -197,5 +200,15 @@ class GroupController extends Controller
         $group->members()->where('user_id', $member->id)->delete();
 
         return response()->json(['message' => 'Integrante eliminado del grupo.']);
+    }
+
+    /** En formación asignada solo el docente cambia los grupos: los alumnos no salen, sacan ni eliminan. */
+    private function ensureNotAssigned(Group $group, User $user): void
+    {
+        if (! $user->isAdmin() && $group->section?->isAssigned()) {
+            throw ValidationException::withMessages([
+                'group' => ['En esta sección los grupos los arma el docente. Pídele a tu docente cualquier cambio.'],
+            ]);
+        }
     }
 }
