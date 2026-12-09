@@ -149,7 +149,7 @@ export class TeacherSectionDetailComponent implements OnInit {
       next: (response) => {
         this.section.set(response.data);
         this.breadcrumbs.set([
-          { label: 'Mis secciones', link: ['/app/teacher/sections'] },
+          { label: 'Secciones', link: ['/app/teacher/sections'] },
           { label: response.data.subject?.name ?? 'Sección' },
         ]);
         this.loading.set(false);

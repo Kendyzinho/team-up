@@ -1,17 +1,16 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { extractApiError } from '../../core/api-error';
 import { Curriculum } from '../../core/models';
 import { ProfileService } from '../../core/profile.service';
 
 @Component({
   selector: 'app-curriculum',
-  imports: [MatProgressBarModule, MatButtonModule, MatTooltipModule],
+  imports: [MatProgressBarModule, MatButtonModule],
   template: `
     <section class="page">
-      <h1>Mi malla</h1>
+      <h1>Malla curricular</h1>
 
       @if (loading()) {
         <mat-progress-bar mode="indeterminate" />
@@ -24,6 +23,12 @@ import { ProfileService } from '../../core/profile.service';
           <mat-progress-bar mode="determinate" [value]="c.percent" />
         </div>
 
+        <div class="legend" aria-label="Estados">
+          <span><i class="swatch approved"></i>Aprobado</span>
+          <span><i class="swatch enrolled"></i>Cursando</span>
+          <span><i class="swatch pending"></i>Pendiente</span>
+        </div>
+
         <div class="grid">
           @for (semester of c.semesters; track semester.number) {
             <div class="column">
@@ -32,7 +37,8 @@ import { ProfileService } from '../../core/profile.service';
                 <div
                   class="subject"
                   [class.approved]="subject.approved"
-                  [matTooltip]="subject.approved ? 'Aprobado' : 'Pendiente'"
+                  [class.enrolled]="subject.enrolled"
+                  [class.pending]="!subject.approved && !subject.enrolled"
                 >
                   <span class="code">{{ subject.code }}</span>
                   <span class="name">{{ subject.name }}</span>
@@ -78,11 +84,13 @@ import { ProfileService } from '../../core/profile.service';
         color: var(--mat-sys-on-surface-variant);
       }
 
+      /* Todas las tarjetas del mismo alto: la malla queda como una cuadrícula pareja. */
       .subject {
         display: flex;
         flex-direction: column;
         gap: 0.15rem;
-        min-height: 78px;
+        box-sizing: border-box;
+        height: 104px;
         margin-bottom: 0.5rem;
         padding: 0.5rem 0.6rem;
         border: 1px solid var(--mat-sys-outline-variant);
@@ -91,18 +99,72 @@ import { ProfileService } from '../../core/profile.service';
         font-size: 0.8rem;
       }
 
+      /* Tres estados a la vista: aprobado (relleno), cursando (borde marcado), pendiente (punteado). */
       .subject.approved {
         background: var(--mat-sys-primary-container);
         border-color: var(--mat-sys-primary);
         color: var(--mat-sys-on-primary-container);
       }
 
+      .subject.enrolled {
+        background: #fff;
+        border: 2px solid var(--uta-blue);
+        padding: calc(0.5rem - 1px) calc(0.6rem - 1px);
+      }
+
+      .subject.pending {
+        background: transparent;
+        border-style: dashed;
+        border-color: #b6bec8;
+        color: var(--muted);
+      }
+
+      .legend {
+        display: flex;
+        gap: 18px;
+        margin-bottom: 14px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .swatch {
+        display: inline-block;
+        width: 16px;
+        height: 12px;
+        border-radius: 3px;
+      }
+
+      .swatch.approved {
+        background: var(--mat-sys-primary-container);
+        border: 1px solid var(--mat-sys-primary);
+      }
+
+      .swatch.enrolled {
+        background: #fff;
+        border: 2px solid var(--uta-blue);
+      }
+
+      .swatch.pending {
+        border: 1px dashed #b6bec8;
+      }
+
       .code {
         font-weight: 700;
       }
 
+      /* Hasta 3 líneas; los nombres más largos se cortan y se leen completos al pasar el mouse. */
       .name {
+        display: -webkit-box;
+        overflow: hidden;
         line-height: 1.25;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
       }
 
       .credits {

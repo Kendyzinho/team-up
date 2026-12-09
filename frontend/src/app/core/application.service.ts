@@ -13,6 +13,11 @@ export class ApplicationService {
     return this.http.get<ApiCollection<Application>>(`${this.baseUrl}/my/applications`);
   }
 
+  /** Pendientes a los grupos que lidera el usuario. */
+  received(): Observable<ApiCollection<Application>> {
+    return this.http.get<ApiCollection<Application>>(`${this.baseUrl}/my/applications/received`);
+  }
+
   byGroup(groupId: number, status?: string): Observable<ApiCollection<Application>> {
     const query = status ? `?status=${status}` : '';
 

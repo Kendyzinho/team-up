@@ -33,7 +33,7 @@ import { TeacherService } from '../../core/teacher.service';
                 <tr>
                   <td>{{ a.applicant }} postuló a <strong>{{ a.group }}</strong></td>
                   <td class="muted">{{ a.subject }}</td>
-                  <td class="right"><a mat-stroked-button [routerLink]="['/app/groups', a.group_id]">Revisar</a></td>
+                  <td class="right"><a mat-stroked-button routerLink="/app/my-applications">Revisar</a></td>
                 </tr>
               }
               @if (student()?.pending_sent; as sent) {
@@ -55,7 +55,7 @@ import { TeacherService } from '../../core/teacher.service';
         </div>
       }
 
-      <h2>Mis ramos del semestre</h2>
+      <h2>Ramos del semestre</h2>
       <div class="box">
         <table class="data">
           <thead>

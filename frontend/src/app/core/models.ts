@@ -155,6 +155,8 @@ export interface CurriculumSubject {
   credits: number;
   area: string;
   approved: boolean;
+  /** Lo cursa este semestre (inscrito en una sección activa). */
+  enrolled: boolean;
 }
 
 export interface Curriculum {

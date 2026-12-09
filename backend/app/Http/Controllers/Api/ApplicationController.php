@@ -98,6 +98,20 @@ class ApplicationController extends Controller
         return ApplicationResource::collection($applications);
     }
 
+    /** Postulaciones pendientes a los grupos que lidera el usuario, para responderlas. */
+    public function receivedApplications(Request $request): AnonymousResourceCollection
+    {
+        $applications = Application::query()
+            ->where('status', Application::STATUS_PENDING)
+            ->whereHas('group', fn ($q) => $q->where('leader_id', $request->user()->id))
+            ->with(['user', 'group.section.subject'])
+            ->oldest()
+            ->get();
+        $applications->load(['group' => fn ($q) => $q->withCount('members')->with('section.subject')]);
+
+        return ApplicationResource::collection($applications);
+    }
+
     public function update(Request $request, Application $application): ApplicationResource
     {
         $this->authorize('decide', $application);

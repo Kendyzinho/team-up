@@ -291,7 +291,7 @@ export class GroupDetailComponent implements OnInit {
     const section = g.section;
     if (this.isTeacher() && section) {
       return [
-        { label: 'Mis secciones', link: ['/app/teacher/sections'] },
+        { label: 'Secciones', link: ['/app/teacher/sections'] },
         { label: section.subject?.name ?? 'Sección', link: ['/app/teacher/sections', section.id] },
         { label: g.name },
       ];
@@ -299,7 +299,7 @@ export class GroupDetailComponent implements OnInit {
     if (this.isAdmin()) {
       return [{ label: 'Secciones', link: ['/app/admin/sections'] }, { label: g.name }];
     }
-    return [{ label: 'Mis grupos', link: ['/app/my-groups'] }, { label: g.name }];
+    return [{ label: 'Grupos', link: ['/app/my-groups'] }, { label: g.name }];
   }
 
   meta(g: Group): string {
