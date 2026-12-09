@@ -27,8 +27,8 @@ import { Role } from '../../core/models';
     <div class="auth-page">
       <mat-card class="auth-card">
         <div class="auth-header">
-          <img class="auth-logo" src="logos/uta-horizontal.png" alt="Universidad de Tarapacá" />
-          <h1 class="brand-title"><img src="logos/team-up.svg" alt="" />Team Up</h1>
+          <img class="brand-logo" src="logos/team-up.svg" alt="" />
+          <h1>Team Up</h1>
         </div>
 
         @if (loading()) {
@@ -100,16 +100,25 @@ import { Role } from '../../core/models';
           <span>admin@uta.cl, juan.perez@uta.cl, ana.silva@alumnos.uta.cl</span>
           <span>Contraseña: <code>password</code></span>
         </div>
+
+        <img class="uta-logo" src="logos/uta-horizontal.png" alt="Universidad de Tarapacá" />
       </mat-card>
     </div>
   `,
   styles: [
     `
-      .auth-logo {
+      .brand-logo {
         display: block;
-        width: 220px;
+        width: 64px;
+        height: 64px;
+        margin: 4px auto 12px;
+      }
+
+      .uta-logo {
+        display: block;
+        width: 150px;
         height: auto;
-        margin: 0 auto 12px;
+        margin: 20px auto 0;
       }
 
       .auth-card {
@@ -148,19 +157,8 @@ import { Role } from '../../core/models';
       }
 
       h1 {
-        font-size: 1.35rem;
-        margin: 0 0 0.5rem;
-      }
-
-      .brand-title {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-      }
-
-      .brand-title img {
-        width: 32px;
-        height: 32px;
+        font-size: 1.6rem;
+        margin: 0;
       }
 
       .auth-header p {
