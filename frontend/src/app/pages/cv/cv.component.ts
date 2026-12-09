@@ -16,10 +16,10 @@ import { extractApiError } from '../../core/api-error';
 import { CvService } from '../../core/cv.service';
 import { Cv, CvEntry, CvEntryType } from '../../core/models';
 
-const SECTIONS: { type: CvEntryType; title: string; titleLabel: string; orgLabel: string | null; dates: boolean; url: boolean }[] = [
-  { type: 'experience', title: 'Experiencia', titleLabel: 'Cargo', orgLabel: 'Organización', dates: true, url: false },
-  { type: 'course', title: 'Cursos y certificaciones', titleLabel: 'Nombre del curso', orgLabel: 'Institución', dates: true, url: true },
-  { type: 'project', title: 'Proyectos personales', titleLabel: 'Nombre del proyecto', orgLabel: null, dates: false, url: true },
+const SECTIONS: { type: CvEntryType; title: string; addLabel: string; titleLabel: string; orgLabel: string | null; dates: boolean; url: boolean }[] = [
+  { type: 'experience', title: 'Experiencia', addLabel: 'Agregar experiencia', titleLabel: 'Cargo', orgLabel: 'Organización', dates: true, url: false },
+  { type: 'course', title: 'Cursos y certificaciones', addLabel: 'Agregar curso', titleLabel: 'Nombre del curso', orgLabel: 'Institución', dates: true, url: true },
+  { type: 'project', title: 'Proyectos personales', addLabel: 'Agregar proyecto', titleLabel: 'Nombre del proyecto', orgLabel: null, dates: false, url: true },
 ];
 
 function emptyEntry(type: CvEntryType): CvEntry {
@@ -158,6 +158,13 @@ function toIso(date: Date | null): string | null {
                 </div>
               }
 
+              @if (!adding[s.type]) {
+                <button mat-button type="button" class="open-form" (click)="adding[s.type] = true">
+                  <mat-icon>add</mat-icon>
+                  {{ s.addLabel }}
+                </button>
+              } @else {
+              <h3>{{ s.addLabel }}</h3>
               <div class="new-entry">
                 <mat-form-field appearance="outline">
                   <mat-label>{{ s.titleLabel }}</mat-label>
@@ -179,11 +186,6 @@ function toIso(date: Date | null): string | null {
                   <mat-form-field appearance="outline">
                     <mat-label>Hasta</mat-label>
                     <input matInput readonly [matDatepicker]="to" [min]="dates[s.type].start" [(ngModel)]="dates[s.type].end" (click)="to.open()" />
-                    @if (dates[s.type].end) {
-                      <button matIconSuffix mat-icon-button type="button" aria-label="Quitar fecha" (click)="dates[s.type].end = null">
-                        <mat-icon>close</mat-icon>
-                      </button>
-                    }
                     <mat-datepicker-toggle matIconSuffix [for]="to" />
                     <mat-datepicker #to startView="multi-year" />
                   </mat-form-field>
@@ -200,8 +202,10 @@ function toIso(date: Date | null): string | null {
                 </mat-form-field>
               </div>
               <div class="actions">
-                <button mat-stroked-button type="button" [disabled]="!drafts[s.type].title.trim()" (click)="add(s.type)">Agregar</button>
+                <button mat-button type="button" (click)="cancel(s.type)">Cancelar</button>
+                <button mat-flat-button type="button" [disabled]="!drafts[s.type].title.trim()" (click)="add(s.type)">Agregar</button>
               </div>
+              }
             </mat-card-content>
           </mat-card>
         }
@@ -267,7 +271,17 @@ function toIso(date: Date | null): string | null {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
         gap: 0 1rem;
-        margin-top: 1rem;
+      }
+
+      h3 {
+        margin: 1rem 0 0.75rem;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .open-form {
+        align-self: flex-start;
+        margin-top: 0.5rem;
       }
 
       .wide {
@@ -277,6 +291,7 @@ function toIso(date: Date | null): string | null {
       .actions {
         display: flex;
         justify-content: flex-end;
+        gap: 8px;
       }
     `,
   ],
@@ -297,6 +312,7 @@ export class CvComponent implements OnInit {
     course: emptyEntry('course'),
     project: emptyEntry('project'),
   };
+  adding: Record<CvEntryType, boolean> = { experience: false, course: false, project: false };
   dates: Record<CvEntryType, Dates> = {
     experience: { start: null, end: null },
     course: { start: null, end: null },
@@ -357,10 +373,14 @@ export class CvComponent implements OnInit {
       description: clean(draft.description),
       url: clean(draft.url),
     };
-    this.run(this.cvs.addEntry(entry), 'Agregado.', () => {
-      this.drafts[type] = emptyEntry(type);
-      this.dates[type] = { start: null, end: null };
-    });
+    this.run(this.cvs.addEntry(entry), 'Agregado.', () => this.cancel(type));
+  }
+
+  /** Cierra el formulario y descarta lo escrito. */
+  cancel(type: CvEntryType): void {
+    this.drafts[type] = emptyEntry(type);
+    this.dates[type] = { start: null, end: null };
+    this.adding[type] = false;
   }
 
   download(): void {
