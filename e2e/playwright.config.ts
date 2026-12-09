@@ -18,6 +18,8 @@ export default defineConfig({
     locale: 'es-CL',
     screenshot: 'on',
     trace: 'retain-on-failure',
+    // SLOW_MO=500 hace una pausa de medio segundo entre acciones, para ver la prueba en vivo.
+    launchOptions: { slowMo: Number(process.env.SLOW_MO ?? 0) },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });
