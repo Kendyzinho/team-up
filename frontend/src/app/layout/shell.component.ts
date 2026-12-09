@@ -88,9 +88,9 @@ const MENU_ITEMS: MenuItem[] = [
         class="side"
       >
         <div class="brand">
-          <img src="logos/uta-escudo-blanco.png" alt="Universidad de Tarapacá" />
+          <img src="logos/team-up-invertido.svg" alt="" />
           <div>
-            <strong>Grupos Académicos</strong>
+            <strong>Team Up</strong>
             <span>Universidad de Tarapacá</span>
           </div>
         </div>
@@ -189,8 +189,8 @@ const MENU_ITEMS: MenuItem[] = [
       }
 
       .brand img {
-        width: 28px;
-        height: auto;
+        width: 30px;
+        height: 30px;
       }
 
       .brand strong {
