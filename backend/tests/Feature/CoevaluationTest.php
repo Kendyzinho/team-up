@@ -173,4 +173,64 @@ class CoevaluationTest extends TestCase
 
         $this->actingAs($this->members[0])->getJson("/api/teacher/coevaluations/{$round->id}")->assertForbidden();
     }
+
+    public function test_guarda_quienes_debian_responder_al_abrirla(): void
+    {
+        $round = $this->openRound();
+        $this->evaluate($this->members[0], $this->members[1])->assertCreated();
+
+        // Después de abrirla, el docente rearma: el grupo se elimina y llega un alumno nuevo.
+        $this->group->delete();
+
+        $data = $this->actingAs($this->teacher)->getJson("/api/teacher/coevaluations/{$round->id}")->assertOk()->json('data');
+        $participants = collect($data['participants']);
+
+        $this->assertEqualsCanonicalizing(collect($this->members)->pluck('id')->all(), $participants->pluck('id')->all());
+        $this->assertSame(2, $participants->first()['expected'], 'en un grupo de 3 a cada uno le tocan 2');
+        $this->assertSame($this->group->name, $participants->first()['group']);
+    }
+
+    public function test_las_evaluaciones_se_conservan_si_se_elimina_el_grupo(): void
+    {
+        $round = $this->openRound();
+        $this->evaluate($this->members[0], $this->members[1])->assertCreated();
+        $name = $this->group->name;
+
+        $this->group->delete();
+
+        $evaluation = PeerEvaluation::firstOrFail();
+        $this->assertNull($evaluation->group_id);
+        $this->assertSame($name, $evaluation->group_name);
+
+        $data = $this->actingAs($this->teacher)->getJson("/api/teacher/coevaluations/{$round->id}")->assertOk()->json('data');
+        $this->assertSame($name, $data['evaluations'][0]['group'], 'el resultado sigue mostrando el grupo');
+    }
+
+    public function test_la_lista_resume_quienes_completaron(): void
+    {
+        $this->openRound();
+        // El 0 evalúa a sus dos compañeros (completa); el 1 solo a uno.
+        $this->evaluate($this->members[0], $this->members[1])->assertCreated();
+        $this->evaluate($this->members[0], $this->members[2])->assertCreated();
+        $this->evaluate($this->members[1], $this->members[0])->assertCreated();
+
+        $this->actingAs($this->teacher)->getJson("/api/teacher/sections/{$this->section->id}/coevaluations")
+            ->assertOk()
+            ->assertJsonPath('data.0.participants_count', 3)
+            ->assertJsonPath('data.0.answered_count', 1);
+    }
+
+    public function test_una_coevaluacion_antigua_sin_foto_se_reconstruye_con_sus_evaluaciones(): void
+    {
+        $round = CoevaluationRound::create(['section_id' => $this->section->id, 'closes_at' => now()->subDay(), 'closed_at' => now()->subDay()]);
+        PeerEvaluation::create([
+            'round_id' => $round->id, 'group_id' => $this->group->id, 'group_name' => $this->group->name,
+            'evaluator_id' => $this->members[0]->id, 'evaluated_id' => $this->members[1]->id,
+            'contribution' => 4, 'deadlines' => 4, 'communication' => 4,
+        ]);
+
+        $participants = collect($round->participantRows());
+
+        $this->assertEqualsCanonicalizing([$this->members[0]->id, $this->members[1]->id], $participants->pluck('user_id')->all());
+    }
 }
