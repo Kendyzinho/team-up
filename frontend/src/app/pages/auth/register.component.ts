@@ -41,7 +41,7 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
     <div class="auth-page">
       <mat-card class="auth-card">
         <div class="auth-header">
-          <img class="auth-logo" src="logos/uta-horizontal.png" alt="Universidad de Tarapacá" />
+          <img class="brand-logo" src="logos/team-up.svg" alt="Team Up" />
           <h1>Crear cuenta de estudiante</h1>
         </div>
 
@@ -126,16 +126,25 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
           <span>¿Ya tienes cuenta?</span>
           <a mat-button routerLink="/login">Inicia sesión</a>
         </div>
+
+        <img class="uta-logo" src="logos/uta-horizontal.png" alt="Universidad de Tarapacá" />
       </mat-card>
     </div>
   `,
   styles: [
     `
-      .auth-logo {
+      .brand-logo {
         display: block;
-        width: 220px;
+        width: 56px;
+        height: 56px;
+        margin: 4px auto 12px;
+      }
+
+      .uta-logo {
+        display: block;
+        width: 150px;
         height: auto;
-        margin: 0 auto 12px;
+        margin: 20px auto 0;
       }
 
       .auth-card {
