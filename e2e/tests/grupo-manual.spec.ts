@@ -29,11 +29,12 @@ test('el docente arma un grupo a mano arrastrando alumnos y guarda', async ({ pa
   await page.locator('tr').filter({ hasText: 'Proyecto III' }).getByRole('link', { name: 'Ver', exact: true }).click();
 
   const unassigned = page.locator('.column');
-  await expect(unassigned.locator('.count')).toHaveText('7');
+  // Proyecto III: 11 inscritos, Equipo Norte (3) y Equipo Sur (2).
+  await expect(unassigned.locator('.count')).toHaveText('6');
 
   await page.getByRole('button', { name: /Nuevo grupo/ }).click();
   await page.getByRole('menuitem', { name: '4 integrantes' }).click();
-  const card = page.locator('section.card').filter({ hasText: 'Grupo 2' });
+  const card = page.locator('section.card').filter({ hasText: 'Grupo 3' });
 
   // Uno arrastrado con el mouse y otro con "Mover a…" desde su panel.
   await drag(page, unassigned.locator('.student').first(), card.locator('.list'));
@@ -42,11 +43,11 @@ test('el docente arma un grupo a mano arrastrando alumnos y guarda', async ({ pa
   await page.waitForTimeout(400);
   await unassigned.locator('.student').first().click();
   await page.getByRole('button', { name: /Mover a/ }).click();
-  await page.getByRole('menuitem', { name: /Grupo 2/ }).click();
+  await page.getByRole('menuitem', { name: /Grupo 3/ }).click();
   await expect(card).toContainText('2/4');
-  await expect(unassigned.locator('.count')).toHaveText('5');
+  await expect(unassigned.locator('.count')).toHaveText('4');
 
-  await expect(page.getByText('2 cambios sin guardar').or(page.getByText(/cambios sin guardar/))).toBeVisible();
+  await expect(page.getByText(/cambios sin guardar/)).toBeVisible();
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(page.getByText('Grupos guardados.')).toBeVisible();
   await expect(page.getByText(/cambios sin guardar/)).toHaveCount(0);
