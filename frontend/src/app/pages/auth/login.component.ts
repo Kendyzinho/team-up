@@ -28,7 +28,7 @@ import { Role } from '../../core/models';
       <mat-card class="auth-card">
         <div class="auth-header">
           <img class="auth-logo" src="logos/uta-horizontal.png" alt="Universidad de Tarapacá" />
-          <h1>Grupos Académicos</h1>
+          <h1 class="brand-title"><img src="logos/team-up.svg" alt="" />Team Up</h1>
         </div>
 
         @if (loading()) {
@@ -150,6 +150,17 @@ import { Role } from '../../core/models';
       h1 {
         font-size: 1.35rem;
         margin: 0 0 0.5rem;
+      }
+
+      .brand-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-title img {
+        width: 32px;
+        height: 32px;
       }
 
       .auth-header p {

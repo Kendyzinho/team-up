@@ -8,7 +8,7 @@ import { RoleLabelPipe } from '../../shared/role-label.pipe';
   template: `
     <main class="home">
       <section class="card">
-        <h1>Grupos Académicos UTA</h1>
+        <h1>Team Up</h1>
         <p class="note">Front básico temporal para probar <code>npm start</code>.</p>
 
         @if (auth.user(); as user) {

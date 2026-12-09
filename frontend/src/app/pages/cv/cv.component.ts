@@ -1,7 +1,10 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -23,18 +26,32 @@ function emptyEntry(type: CvEntryType): CvEntry {
   return { type, title: '', organization: null, start_date: null, end_date: null, description: null, url: null };
 }
 
+type Dates = { start: Date | null; end: Date | null };
+
+/** Fecha local en formato yyyy-mm-dd, como la guarda el backend. */
+function toIso(date: Date | null): string | null {
+  if (!date) {
+    return null;
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 @Component({
   selector: 'app-cv',
   imports: [
+    DatePipe,
     FormsModule,
     RouterLink,
     MatButtonModule,
     MatCardModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
   ],
+  providers: [provideNativeDateAdapter(), { provide: MAT_DATE_LOCALE, useValue: 'es-CL' }],
   template: `
     <section class="page">
       <div class="title">
@@ -126,7 +143,7 @@ function emptyEntry(type: CvEntryType): CvEntry {
                       <span class="muted">{{ e.organization }}</span>
                     }
                     @if (e.start_date) {
-                      <span class="muted">{{ e.start_date }} a {{ e.end_date ?? 'la fecha' }}</span>
+                      <span class="muted">{{ e.start_date | date: 'dd-MM-yyyy' }} a {{ e.end_date ? (e.end_date | date: 'dd-MM-yyyy') : 'la fecha' }}</span>
                     }
                     @if (e.description) {
                       <span>{{ e.description }}</span>
@@ -155,11 +172,20 @@ function emptyEntry(type: CvEntryType): CvEntry {
                 @if (s.dates) {
                   <mat-form-field appearance="outline">
                     <mat-label>Desde</mat-label>
-                    <input matInput type="date" [(ngModel)]="drafts[s.type].start_date" />
+                    <input matInput readonly [matDatepicker]="from" [max]="dates[s.type].end" [(ngModel)]="dates[s.type].start" (click)="from.open()" />
+                    <mat-datepicker-toggle matIconSuffix [for]="from" />
+                    <mat-datepicker #from startView="multi-year" />
                   </mat-form-field>
                   <mat-form-field appearance="outline">
                     <mat-label>Hasta</mat-label>
-                    <input matInput type="date" [(ngModel)]="drafts[s.type].end_date" />
+                    <input matInput readonly [matDatepicker]="to" [min]="dates[s.type].start" [(ngModel)]="dates[s.type].end" (click)="to.open()" />
+                    @if (dates[s.type].end) {
+                      <button matIconSuffix mat-icon-button type="button" aria-label="Quitar fecha" (click)="dates[s.type].end = null">
+                        <mat-icon>close</mat-icon>
+                      </button>
+                    }
+                    <mat-datepicker-toggle matIconSuffix [for]="to" />
+                    <mat-datepicker #to startView="multi-year" />
                   </mat-form-field>
                 }
                 @if (s.url) {
@@ -271,6 +297,11 @@ export class CvComponent implements OnInit {
     course: emptyEntry('course'),
     project: emptyEntry('project'),
   };
+  dates: Record<CvEntryType, Dates> = {
+    experience: { start: null, end: null },
+    course: { start: null, end: null },
+    project: { start: null, end: null },
+  };
 
   ngOnInit(): void {
     this.load();
@@ -321,12 +352,15 @@ export class CvComponent implements OnInit {
       type,
       title: draft.title.trim(),
       organization: clean(draft.organization),
-      start_date: clean(draft.start_date),
-      end_date: clean(draft.end_date),
+      start_date: toIso(this.dates[type].start),
+      end_date: toIso(this.dates[type].end),
       description: clean(draft.description),
       url: clean(draft.url),
     };
-    this.run(this.cvs.addEntry(entry), 'Agregado.', () => (this.drafts[type] = emptyEntry(type)));
+    this.run(this.cvs.addEntry(entry), 'Agregado.', () => {
+      this.drafts[type] = emptyEntry(type);
+      this.dates[type] = { start: null, end: null };
+    });
   }
 
   download(): void {
