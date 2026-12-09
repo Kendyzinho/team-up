@@ -459,7 +459,8 @@ const NONE = 'none';
       .savebar {
         position: sticky;
         bottom: 0;
-        z-index: 15;
+        /* Por encima del panel lateral del alumno, para que "Guardar cambios" siempre se vea. */
+        z-index: 25;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -588,7 +589,8 @@ const NONE = 'none';
 
       .panel-body {
         overflow-y: auto;
-        padding: 12px 16px 24px;
+        /* Espacio para la barra de guardado, que pasa por encima del panel. */
+        padding: 12px 16px 72px;
       }
 
       .panel-body > p {

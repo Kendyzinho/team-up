@@ -105,11 +105,31 @@ class ProposalTest extends TestCase
         $this->actingAs($this->teacher)->postJson("/api/teacher/proposals/{$proposal['id']}/confirm")->assertStatus(409);
     }
 
-    public function test_en_modo_libre_no_se_arma_con_ia(): void
+    public function test_en_modo_libre_tambien_se_arma_con_ia(): void
     {
+        // En libre la IA ayuda a repartir a los que quedaron sueltos.
         $this->section->update(['group_mode' => 'free']);
 
-        $this->propose()->assertStatus(409);
+        $this->propose()->assertCreated()->assertJsonPath('data.source', 'ai');
+    }
+
+    public function test_la_ia_reparte_solo_a_los_alumnos_indicados_por_el_tablero(): void
+    {
+        $chosen = $this->students->take(4)->pluck('id')->all();
+
+        $response = $this->actingAs($this->teacher)
+            ->postJson("/api/teacher/sections/{$this->section->id}/proposals", ['group_size' => 2, 'user_ids' => $chosen])
+            ->assertCreated();
+
+        $placed = collect($response->json('data.groups'))->flatMap(fn ($g) => collect($g['members'])->pluck('id'))->sort()->values()->all();
+        $this->assertSame(collect($chosen)->sort()->values()->all(), $placed);
+    }
+
+    public function test_con_menos_de_dos_alumnos_no_se_arma_con_ia(): void
+    {
+        $this->actingAs($this->teacher)
+            ->postJson("/api/teacher/sections/{$this->section->id}/proposals", ['group_size' => 2, 'user_ids' => [$this->students[0]->id]])
+            ->assertStatus(409);
     }
 
     public function test_docente_cambia_el_modo(): void
