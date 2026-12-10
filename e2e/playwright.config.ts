@@ -21,5 +21,15 @@ export default defineConfig({
     // SLOW_MO=500 hace una pausa de medio segundo entre acciones, para ver la prueba en vivo.
     launchOptions: { slowMo: Number(process.env.SLOW_MO ?? 0) },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: {
+          executablePath: '/usr/bin/chromium',
+        },
+      },
+    },
+  ],
 });
